@@ -1,0 +1,19 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+.DS_Store
+
+# any files generated in the script
+R/output/*
+R/proc/01_qc/*
+R/proc/03_imputation/*
+
+# Raw files  - large
+R/raw/*
+
+# Venn generations 
+R/VennDiagram.*
+
+# manuscript and supplement
+paper/

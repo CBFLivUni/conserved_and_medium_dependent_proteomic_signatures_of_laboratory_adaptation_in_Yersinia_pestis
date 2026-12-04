@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+# Use this script interactively in the command line
+# Result will output to txt/ file 
+
+conda activate directlfq
+
+directlfq lfq -i "PATH/TO/MaxQuant's /combined/txt/peptides.txt" -mp "PATH/TO/MaxQuant's /combined/txt/proteinGroups.txt"
