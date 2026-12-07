@@ -31,6 +31,8 @@ Tested with:
   ggbeeswarm 0.7.3, ggdist 3.3.3, ggrepel 0.9.8, ggh4x 0.3.1, cowplot 1.2.0, VennDiagram 1.8.2,
   matrixStats 1.5.0, progress 1.2.3
 - `xlsx` needs a Java runtime (rJava).
+- `msdap` is not on CRAN or Bioconductor. Install it from GitHub (<https://github.com/ftwkoopmans/msdap>) following its instructions. Version 1.2.4 was used here.
+- `R/package_versions.csv` and `R/r_version.txt` record the exact versions of the packages loaded by the scripts.
 - Python 3 with biopython, pandas, requests; conda env `directlfq` (directLFQ) and BLAST+ for the bash/python steps: see `environment.yml`.
 - 06 queries the UniProt, GO and KEGG web services only if the cached files in `R/proc/06_functional_enrichment/` are missing.
 
