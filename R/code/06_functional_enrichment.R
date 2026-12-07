@@ -243,7 +243,10 @@ nrow(lab_vs_wild_mp_da[logFC>0]) #904
 nrow(lab_vs_wild_mp_da[logFC<0]) #675
 
 # Save full list 
-write_xlsx(fgsea_GO_bhi_lab_vs_wild, "output/06_functional_enrichment/GO_bhi_gsea_res.xlsx")
+# leadingEdge is a list column, which write_xlsx cannot write: collapse to text
+write_xlsx(fgsea_GO_bhi_lab_vs_wild |>
+             mutate(leadingEdge = sapply(leadingEdge, paste, collapse = ",")),
+           "output/06_functional_enrichment/GO_bhi_gsea_res.xlsx")
 saveRDS(fgsea_GO_bhi_lab_vs_wild, "output/06_functional_enrichment/fgsea_GO_bhi_lab_vs_wild.rds")
 
 # How many significant terms? 
@@ -338,7 +341,9 @@ fgsea_GO_chl_lab_vs_wild <- fgsea(pathways = go_chl_list,
                                   
 )
 
-write_xlsx(fgsea_GO_chl_lab_vs_wild, "output/06_functional_enrichment/GO_chl_gsea_res.xlsx")
+write_xlsx(fgsea_GO_chl_lab_vs_wild |>
+             mutate(leadingEdge = sapply(leadingEdge, paste, collapse = ",")),
+           "output/06_functional_enrichment/GO_chl_gsea_res.xlsx")
 saveRDS(fgsea_GO_chl_lab_vs_wild, "output/06_functional_enrichment/fgsea_GO_chl_lab_vs_wild.rds")
 
 # How many singificant? 
@@ -363,6 +368,14 @@ collapsedPathways <- collapsePathways(fgsea_GO_chl_lab_vs_wild[order(pval)][get(
 # Extract collapsed pathways
 mainPathwaysCHL <- fgsea_GO_chl_lab_vs_wild[pathway %in% collapsedPathways$parentPathways][
   order(-NES), pathway]
+
+# Collapsed significant GO terms from either medium (BHI and CHL). 07 reads this
+# file to build the Figure 3A heatmap. 
+# NOTE (added in cleanup): the original file could not be located. This takes the
+# union of the BHI and CHL collapsed terms above, which is my reading of the 
+# Fig 3 caption ("significant terms ... in either BHI or CHL, after collapsing")
+all_collapsed_sig_terms <- union(mainPathwaysBHI, mainPathwaysCHL)
+saveRDS(all_collapsed_sig_terms, "proc/06_functional_enrichment/all_collapsed_sig_terms.rds")
 
 plotGseaTable(go_chl_list[mainPathwaysCHL], chl_lab_vs_wild_ranked, fgsea_GO_chl_lab_vs_wild, 
               gseaParam = 0.1,
