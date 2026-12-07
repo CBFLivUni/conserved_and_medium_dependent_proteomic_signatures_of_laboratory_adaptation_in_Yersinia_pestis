@@ -11,7 +11,7 @@ library(ggdist)
 library(ggbeeswarm)
 
 load("output/04_differential_abundance/environment.RData")
-load("output/05_auroc_biomarker_ID/environment.rData")
+load("output/05_auroc_biomarker_ID/environment.RData")
 
 # Create output folders (R/output and most of R/proc are not tracked by git)
 for (d in c("output/07b_supp_figures",
