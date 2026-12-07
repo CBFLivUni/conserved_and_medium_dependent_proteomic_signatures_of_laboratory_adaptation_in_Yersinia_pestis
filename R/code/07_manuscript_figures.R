@@ -14,6 +14,7 @@ library(ggpubr)
 
 # Load functiond
 source("code/00_functions.R")
+source("code/00_settings.R") # simulated_data flag
 
 # Create output folders (R/output and most of R/proc are not tracked by git)
 for (d in c("output/07_MS_figures/supplementary_tables")) {

@@ -27,6 +27,7 @@ conflicts_prefer(base::union)
 
 # Import useful functions and dataframes
 source("code/00_functions.R")
+source("code/00_settings.R") # simulated_data flag
 load("output/04_differential_abundance/environment.RData")
 
 # Create output folders (R/output and most of R/proc are not tracked by git)
@@ -38,9 +39,8 @@ for (d in c("output/06_functional_enrichment/plots",
 ###############################################################################
 # Set significance filter for GSEA 
 # Real data: padj < 0.1. Simulated data found nothing at that threshold, so it 
-# uses the nominal p-value instead. Change this one line to switch
+# uses the nominal p-value instead. 'simulated_data' is set in code/00_settings.R
 
-simulated_data <- TRUE
 # Set lookup thresholds depending on dataset
 sig_col <- if (simulated_data) "pval" else "padj"
 sig_cut <- if(simulated_data) 0.2 else 0.1
