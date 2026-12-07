@@ -29,6 +29,12 @@ conflicts_prefer(base::union)
 source("code/00_functions.R")
 load("output/04_differential_abundance/environment.RData")
 
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/06_functional_enrichment/plots",
+            "proc/06_functional_enrichment")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
+}
+
 ###############################################################################
 # Set significance filter for GSEA 
 # Real data: padj < 0.1. Simulated data found nothing at that threshold, so it 

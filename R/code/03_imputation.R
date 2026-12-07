@@ -34,6 +34,12 @@ col_palette_15 <- c("#000000","#004949","#009292","#ff6db6","#ffb6db",
 
 # Import useful functions and dataframes
 source("code/00_functions.R")
+
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/03_imputation",
+            "proc/03_imputation")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
+}
 source("code/00_imput_funcs.R") # Emily Johnson's functions
 load("output/02_exploratory_data_analysis/environment.RData")
 

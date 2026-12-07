@@ -19,6 +19,12 @@ conflicts_prefer(tidytable::`%in%`)
 # Load functions
 source("code/00_functions.R")
 
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/02_exploratory_data_analysis",
+            "proc/02_exploratory_data_analysis")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
+}
+
 # Set theme 
 theme_set(theme_bw_black(base_size = 12))
 
@@ -48,10 +54,6 @@ meta <- read_xlsx("proc/01_qc/meta_msdap.xlsx") |>
     sample_id = gsub("_", "", shortname)) |>
   # remove reference samples
   filter(!(sample_id %in% c("ref01", "ref02", "ref03")))
-
-if(!file.exists("proc/02_exploratory_data_analysis")){
-  dir.create("proc/02_exploratory_data_analysis")
-}
 
 saveRDS(meta, "proc/02_exploratory_data_analysis/meta_bhi.rds")
 

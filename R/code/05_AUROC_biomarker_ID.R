@@ -23,9 +23,10 @@ conflicts_prefer(tidytable::mutate)
 source("code/00_functions.R")
 load("output/04_differential_abundance/environment.RData")
 
-# Create folders
-if(!file.exists("proc/05_AUROC_biomarker_ID")){
-  dir.create("proc/05_AUROC_biomarker_ID")
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/05_auroc_biomarker_ID",
+            "proc/05_AUROC_biomarker_ID")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
 # read in imputed datasets 

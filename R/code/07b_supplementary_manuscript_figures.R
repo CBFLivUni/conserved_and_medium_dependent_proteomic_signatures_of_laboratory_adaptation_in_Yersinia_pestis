@@ -13,9 +13,10 @@ library(ggbeeswarm)
 load("output/04_differential_abundance/environment.RData")
 load("output/05_auroc_biomarker_ID/environment.rData")
 
-# specify directory to save figures
-if (!dir.exists("output/07b_supp_figures")) {
-  dir.create("output/07b_supp_figures")
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/07b_supp_figures",
+            "output/07_MS_figures")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
 # Supplementary Figure 1: Imputation investigation

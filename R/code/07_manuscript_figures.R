@@ -15,9 +15,9 @@ library(ggpubr)
 # Load functiond
 source("code/00_functions.R")
 
-# specify directory to save figures
-if (!dir.exists("output/07_MS_figures")) {
-  dir.create("output/07_MS_figures")
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/07_MS_figures/supplementary_tables")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
 

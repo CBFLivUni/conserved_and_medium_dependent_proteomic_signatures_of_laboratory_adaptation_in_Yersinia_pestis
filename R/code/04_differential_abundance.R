@@ -26,9 +26,10 @@ conflicts_prefer(tidytable::`%in%`)
 source("code/00_functions.R")
 load("output/02_exploratory_data_analysis/environment.RData")
 
-# Create folders
-if(!file.exists("proc/04_differential_abundance")){
-  dir.create("proc/04_differential_abundance")
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/04_differential_abundance",
+            "proc/04_differential_abundance")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
 
 # read in rf imputed dfs
