@@ -738,6 +738,8 @@ prep_mat <- function(mat, annot_tbl) {
     as.data.frame() |>
     rownames_to_column("prot_id") |>
     left_join(annot_tbl, by = "prot_id") |>
+    # row names must be unique; only changes anything if two proteins share a name
+    mutate(product_clean = if (anyDuplicated(product_clean) > 0) make.unique(product_clean) else product_clean) |>
     select(-prot_id) |>
     column_to_rownames("product_clean") |>
     as.matrix()
@@ -870,8 +872,13 @@ draw(heatmap_chl, heatmap_legend_side = "bottom", annotation_legend_side = "bott
 plot_df_all_datasets <- readRDS("proc/05_AUROC_biomarker_ID/plot_df_all_datasets.rds")
 
 # define order of proteins so that the two with AUC=1 are at the top 
-ordered_prots <- c("fig|214092.21.peg.752", "fig|214092.21.peg.757", "fig|214092.21.peg.751",
-                   "fig|214092.21.peg.1697", "fig|214092.21.peg.4267", "fig|214092.21.peg.248")
+# (simulated data: the proteins are arbitrary, so keep the order they come in)
+ordered_prots <- if (simulated_data) {
+  unique(as.character(plot_df_all_datasets$prot_id))
+} else {
+  c("fig|214092.21.peg.752", "fig|214092.21.peg.757", "fig|214092.21.peg.751",
+    "fig|214092.21.peg.1697", "fig|214092.21.peg.4267", "fig|214092.21.peg.248")
+}
 
 plot_df_all_datasets$prot_id <- factor(plot_df_all_datasets$prot_id, levels = ordered_prots)
 
