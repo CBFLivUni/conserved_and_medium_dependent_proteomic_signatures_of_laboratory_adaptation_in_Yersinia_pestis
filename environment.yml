@@ -1,0 +1,13 @@
+# Python and BLAST steps (python/code/*, bash/02_map_bvbrc_to_uniprot_annot.sh).
+# Versions are those installed on the machine used for the analysis.
+# directLFQ (bash/01_directlfq) uses a separate env: environment_directlfq.yml
+name: ypestis-lab-adaptation
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.13
+  - biopython=1.85   # Bio.SeqIO
+  - pandas=2.2.3
+  - requests=2.32.3  # UniProt API
+  - blast=2.17.0     # makeblastdb, blastp

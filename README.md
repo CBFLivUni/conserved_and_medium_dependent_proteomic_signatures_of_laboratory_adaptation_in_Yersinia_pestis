@@ -33,7 +33,7 @@ Tested with:
 - `xlsx` needs a Java runtime (rJava).
 - `msdap` is not on CRAN or Bioconductor. Install it from GitHub (<https://github.com/ftwkoopmans/msdap>) following its instructions. Version 1.2.4 was used here.
 - `R/package_versions.csv` and `R/r_version.txt` record the exact versions of the packages loaded by the scripts.
-- Python 3 with biopython, pandas, requests; conda env `directlfq` (directLFQ) and BLAST+ for the bash/python steps: see `environment.yml`.
+- Python 3 with biopython, pandas, requests; conda env `directlfq` (directLFQ) and BLAST+ for the bash/python steps: see `environment.yml` (Python 3.13, biopython 1.85, pandas 2.2.3, requests 2.32.3, BLAST+ 2.17.0) and `environment_directlfq.yml` (directLFQ 0.3.2, Python 3.9).
 - 06 queries the UniProt, GO and KEGG web services only if the cached files in `R/proc/06_functional_enrichment/` are missing.
 
 ## Running the R analysis
