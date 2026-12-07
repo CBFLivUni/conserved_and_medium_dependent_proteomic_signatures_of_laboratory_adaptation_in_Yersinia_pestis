@@ -8,29 +8,10 @@ rm(list = ls())
 
 ### Load packages ####
 library(tidytable) # Fast data wrangling
-library(ggplot2) # For plotting
-library(cowplot) # Plot theme
-library(imp4p) # Missing value imputation: RF, MLE, SLSA
 library(rrcovNA) # ImpSeq & ImpSeq-prob
 library(imputeLCMD) # MinProb
 library(multiUS) # Seq-KNN
-library(pheatmap) # Heatmaps
-library(RColorBrewer) # For plot colours
-library(stringr)
-library(ggdist)
 library(missForest)
-
-### Plot themes ####
-theme_set(theme_cowplot(font_size = 16))
-
-# Colourblind-safe colour palettes
-# Okabe-Ito 9 colours
-col_palette <- as.vector(palette.colors())
-
-# 15 colours
-col_palette_15 <- c("#000000","#004949","#009292","#ff6db6","#ffb6db",
-                    "#490092","#006ddb","#b66dff","#6db6ff","#b6dbff",
-                    "#920000","#924900","#db6d00","#24ff24","#ffff6d")
 
 # Import useful functions and dataframes
 source("code/00_functions.R")
@@ -222,11 +203,3 @@ PXD002961_log2_minprob <- as.data.frame(imputeLCMD::impute.MinProb(brc_PXD002961
 # Export
 fwrite(PXD002961_log2_minprob, "output/03_imputation/pxd002961_70_minprob_log2.csv",
        row.names = TRUE)
-
-
-
-
-## Save environment ####
-save.image("output/03_imputation/environment.RData")
-
-
