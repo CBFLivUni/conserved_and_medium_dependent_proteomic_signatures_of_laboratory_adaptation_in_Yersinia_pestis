@@ -8,24 +8,31 @@ library(cowplot)
 library(ggh4x)
 library(tidytable)
 library(ggdist)
+library(ggbeeswarm)
 
 load("output/04_differential_abundance/environment.RData")
 load("output/05_auroc_biomarker_ID/environment.RData")
+
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/07b_supp_figures",
+            "output/07_MS_figures")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
+}
 
 # Supplementary Figure 1: Imputation investigation
 
 ######################################################################
 # A: Mean SD plots
-supp_fig1 <- intensity_plot_zero +
+supp_fig1a <- intensity_plot_zero +
   intensity_plot_mp +
   intensity_plot_rf + 
   plot_layout(ncol = 3)
 
-supp_fig1
+supp_fig1a
 
 ggsave(
-  "output/07_MS_figures/SuppFig1_MeanSD_Imputation.pdf",
-  supp_fig1,
+  "output/07b_supp_figures/SuppFig1a_MeanSD_Imputation.pdf",
+  supp_fig1a,
   width = 12,
   height = 4,
   units = "in"
@@ -34,7 +41,7 @@ ggsave(
 ######################################################################
 # B: Volcanoes coloured by missingness
 
- # 1: Count non-missing samples per protein
+# 1: Count non-missing samples per protein
 presence_count <- rowSums(dstl_bhi_mq_dlfq_log2 != 0)
 
 # define colour breaks for plotting
@@ -146,7 +153,7 @@ final_volcano <- (
 final_volcano
 
 ggsave(
-  "output/07_MS_figures/SuppFig1B_Volcanoes_Imputation.pdf",
+  "output/07b_supp_figures/SuppFig1B_Volcanoes_Imputation.pdf",
   final_volcano,
   width = 12,
   height = 5,
@@ -301,21 +308,21 @@ legend <- cowplot::get_legend(
 
 supp_fig_flips <- (
   p_zero_vs_mp +
-  (p_zero_vs_rf + theme(legend.position = "none"))
-    
+    (p_zero_vs_rf + theme(legend.position = "none"))
+  
 ) /
   legend +
   plot_layout(heights = c(1, 0.18))
 
 ggsave(
-  "output/07_MS_figures/SuppFig1B_SignFlips_Imputation.pdf",
+  "output/07b_supp_figures/SuppFig1C_SignFlips_Imputation.pdf",
   supp_fig_flips,
   width = 4.5,
   height = 5.8,
   units = "in"
 )
 
-# Final IMP plot:
+# Figure 2
 # Boxplots of the sign flipped that remained sig in rf
 # Plot mp, rf and zero side by side for comparison
 
@@ -327,48 +334,18 @@ problem_rf_sig_plot_df$method <- factor(
   labels = c("Zero", "MinProb", "Random forest")
 )
 
+# rename groups 
+problem_rf_sig_plot_df <- problem_rf_sig_plot_df |>
+  mutate(group = case_when(
+    group == "Lab" ~ "LP",
+    group == "Wildtype" ~ "MP"
+  ))
+
 ggplot(problem_rf_sig_plot_df, aes(x = as.numeric(value), y = group, fill = group)) +
   geom_boxplot() +
   geom_swarm(aes(color = imputed), alpha = 0.7, ) +
   
-  scale_fill_manual(values = c("Lab" = "black", "Wildtype" = "grey")) +
-  scale_color_manual(values = c("TRUE" = "red", "FALSE" = "blue")) +
-
-    facet_grid(
-    rows = vars(protein),
-    cols = vars(method),
-    scales = "free_x",
-    switch = "y") +
-  
-  labs(x = NULL, y = NULL) +
-  
-  theme_bw_black(base_size = 12) +
-  theme(
-    axis.text.y = element_blank(),
-    legend.position = "bottom",
-    
-    strip.placement = "outside",
-    strip.text.x = element_text(size = 12),
-    strip.text.y = element_text(size = 11)
-  )
-
-ggsave("output/07_MS_figures/SuppFig3_signflip_boxplots_RF.pdf",
-       width = 8.3, height = 11.7, units = "in")
-
-
-# Also plot the 6 sign flips in MP (not significant)
-
-problem_mp_plot_df$method <- factor(
-  problem_mp_plot_df$method,
-  levels = c("zero", "mp", "rf"),
-  labels = c("Zero", "MinProb", "Random forest")
-)
-
-ggplot(problem_mp_plot_df, aes(x = as.numeric(value), y = group, fill = group)) +
-  geom_boxplot() +
-  geom_swarm(aes(color = imputed), alpha = 0.7, ) +
-  
-  scale_fill_manual(values = c("Lab" = "black", "Wildtype" = "grey")) +
+  scale_fill_manual(values = c("LP" = "black", "MP" = "grey")) +
   scale_color_manual(values = c("TRUE" = "red", "FALSE" = "blue")) +
   
   facet_grid(
@@ -389,12 +366,53 @@ ggplot(problem_mp_plot_df, aes(x = as.numeric(value), y = group, fill = group)) 
     strip.text.y = element_text(size = 11)
   )
 
-ggsave("output/07_MS_figures/SuppFig4_signflip_boxplots_MP.pdf",
+ggsave("output/07b_supp_figures/SuppFig2_signflip_boxplots_RF.pdf",
+       width = 8.3, height = 11.7, units = "in")
+
+
+# Also plot the 6 sign flips in MP (not significant)
+problem_mp_plot_df$method <- factor(
+  problem_mp_plot_df$method,
+  levels = c("zero", "mp", "rf"),
+  labels = c("Zero", "MinProb", "Random forest")
+)
+
+problem_mp_plot_df <- problem_mp_plot_df |>
+  mutate(group = case_when(
+    group == "Lab" ~ "LP",
+    group == "Wildtype" ~ "MP"
+  ))
+
+ggplot(problem_mp_plot_df, aes(x = as.numeric(value), y = group, fill = group)) +
+  geom_boxplot() +
+  geom_swarm(aes(color = imputed), alpha = 0.7, ) +
+  
+  scale_fill_manual(values = c("LP" = "black", "MP" = "grey")) +
+  scale_color_manual(values = c("TRUE" = "red", "FALSE" = "blue")) +
+  
+  facet_grid(
+    rows = vars(protein),
+    cols = vars(method),
+    scales = "free_x",
+    switch = "y") +
+  
+  labs(x = NULL, y = NULL) +
+  
+  theme_bw_black(base_size = 12) +
+  theme(
+    axis.text.y = element_blank(),
+    legend.position = "bottom",
+    
+    strip.placement = "outside",
+    strip.text.x = element_text(size = 12),
+    strip.text.y = element_text(size = 11)
+  )
+
+ggsave("output/07b_supp_figures/SuppFig3_signflip_boxplots_MP.pdf",
        width = 8.3, height = 11.7, units = "in")
 
 ############################################################################
-# Final supp figure: boxplots of the 49 perfect biomarkers 
-# Same direction (BHI and CHL)
+# Final supp figures: boxplots of the 49 perfect biomarkers 
 
 # Function to build protein panel
 make_protein_panel <- function(df, prot) {
@@ -408,7 +426,8 @@ make_protein_panel <- function(df, prot) {
     
     facet_wrap(~ dataset, ncol = 2, scales = "free_x") +
     
-    scale_fill_manual(values = c("Lab" = "black", "Wildtype" = "grey")) +
+    scale_fill_manual(values = c("Lab" = "black", "Wildtype" = "grey"),
+                      labels = c("Lab" = "LP", "Wildtype" = "MP")) +
     scale_color_manual(values = c("TRUE" = "red", "FALSE" = "blue")) +
     scale_x_continuous(
       breaks = scales::pretty_breaks(n=4)
@@ -428,54 +447,14 @@ make_protein_panel <- function(df, prot) {
     )
 }
 
-
-protein_panels<- lapply(plot_list_same_direction, function(p) {
-  make_protein_panel(plot_df, p)
+# Same direction (BHI and CHL)
+protein_panels<- lapply(plot_list_same_direction_up, function(p) {
+  make_protein_panel(plot_df_perf_markers, p)
 })
 
 # extract a global legend
 legend <- get_legend(
-  protein_panels[[3]] +
-    theme(
-      legend.position = "bottom",
-      legend.title = element_text(size = 11),
-      legend.text  = element_text(size = 10)
-    )
-)
-
-# remove legend from individual plots
-protein_panels <- lapply(protein_panels, function(p) {
-  p + theme(legend.position = "none")
-})
-
-# build pages with legend row
-page1_main <- wrap_plots(protein_panels[1:10], ncol = 2)
-page2_main <- wrap_plots(protein_panels[11:20], ncol = 2)
-
-page1 <- page1_main / legend + plot_layout(heights = c(1, 0.08))
-page2 <- page2_main / legend + plot_layout(heights = c(1, 0.08))
-
-
-ggsave("output/07_MS_figures/SuppFig_PerfectBiomarkers_1.pdf",
-       page1,
-       width = 8.5,
-       height = 11.5,
-       units = "in")
-
-ggsave("output/07_MS_figures/SuppFig_PerfectBiomarkers_2.pdf",
-       page2,
-       width = 8.5,
-       height = 11.5,
-       units = "in")
-
-# repeat for up in bhi 
-protein_panels<- lapply(plot_list_up_bhi, function(p) {
-  make_protein_panel(plot_df, p)
-})
-
-# extract a global legend
-legend <- get_legend(
-  protein_panels[[3]] +
+  protein_panels[[2]] +
     theme(
       legend.position = "bottom",
       legend.title = element_text(size = 11),
@@ -496,13 +475,69 @@ page1 <- page1_main / legend + plot_layout(heights = c(1, 0.08))
 page2 <- page2_main / legend + plot_layout(heights = c(1, 0.08))
 
 
-ggsave("output/07_MS_figures/SuppFig_PerfectBiomarkers_3.pdf",
+ggsave("output/07b_supp_figures/SuppFig4_pg1_PerfectBiomarkers_up.pdf",
        page1,
        width = 8.5,
        height = 11.5,
        units = "in")
 
-ggsave("output/07_MS_figures/SuppFig_PerfectBiomarkers_4.pdf",
+ggsave("output/07b_supp_figures/SuppFig4_pg2_PerfectBiomarkers_up.pdf",
+       page2,
+       width = 8.5,
+       height = 4.6,
+       units = "in")
+
+# Repeat for same direction, down in lab
+protein_panels<- lapply(plot_list_same_direction_down, function(p) {
+  make_protein_panel(plot_df_perf_markers, p)
+})
+
+
+# remove legend from individual plots
+protein_panels <- lapply(protein_panels, function(p) {
+  p + theme(legend.position = "none")
+})
+
+# build pages with legend row
+page1_main <- wrap_plots(protein_panels[1:6], ncol = 2)
+
+page1 <- page1_main / legend + plot_layout(heights = c(1, 0.08))
+
+
+ggsave("output/07b_supp_figures/SuppFig4_pg2_PerfectBiomarkers_down.pdf",
+       page1,
+       width = 8.5,
+       height = 6.9,
+       units = "in")
+
+
+
+# Repeat for up in bhi 
+protein_panels<- lapply(plot_list_up_bhi, function(p) {
+  make_protein_panel(plot_df_perf_markers, p)
+})
+
+
+# remove legend from individual plots
+protein_panels <- lapply(protein_panels, function(p) {
+  p + theme(legend.position = "none")
+})
+
+# build pages with legend row
+page1_main <- wrap_plots(protein_panels[1:10], ncol = 2)
+page2_main <- wrap_plots(protein_panels[11:14], ncol = 2)
+
+page1 <- page1_main / legend + plot_layout(heights = c(1, 0.08))
+page2 <- page2_main / legend + plot_layout(heights = c(1, 0.08))
+
+
+ggsave("output/07b_supp_figures/SuppFig5_pg1_PerfectBiomarkers.pdf",
+       page1,
+       width = 8.5,
+       height = 11.5,
+       units = "in")
+
+ggsave("output/07b_supp_figures/SuppFig5_pg2_PerfectBiomarkers.pdf",
        page2,
        width = 8.5,
        height = 4.6,
@@ -510,18 +545,8 @@ ggsave("output/07_MS_figures/SuppFig_PerfectBiomarkers_4.pdf",
 
 # Repeat for down in BHI
 protein_panels<- lapply(plot_list_down_bhi, function(p) {
-  make_protein_panel(plot_df, p)
+  make_protein_panel(plot_df_perf_markers, p)
 })
-
-# extract a global legend
-legend <- get_legend(
-  protein_panels[[4]] +
-    theme(
-      legend.position = "bottom",
-      legend.title = element_text(size = 11),
-      legend.text  = element_text(size = 10)
-    )
-)
 
 # remove legend from individual plots
 protein_panels <- lapply(protein_panels, function(p) {
@@ -536,14 +561,50 @@ page1 <- page1_main / legend + plot_layout(heights = c(1, 0.08))
 page2 <- page2_main / legend + plot_layout(heights = c(1, 0.08))
 
 
-ggsave("output/07_MS_figures/SuppFig_PerfectBiomarkers_5.pdf",
+ggsave("output/07b_supp_figures/SuppFig6_pg1_PerfectBiomarkers_down_in_bhi.pdf",
        page1,
        width = 8.5,
        height = 11.5,
        units = "in")
 
-ggsave("output/07_MS_figures/SuppFig_PerfectBiomarkers_6.pdf",
+ggsave("output/07b_supp_figures/SuppFig6_pg2_PerfectBiomarkers_down_in_bhi.pdf",
        page2,
        width = 8.5,
        height = 6.9,
        units = "in")
+
+#######################################################################
+# Additional supp figure - detected prots
+
+# Plot protein concentration per sample per media type
+# **** we will need data from Stu Armstrong for this 
+
+# Figure 1C
+# Plot the number of detectable proteins
+# Combine bhi and chl into one df for plotting 
+
+combined_nprots <- bind_rows(
+  dstl_bhi_mq_dlfq_log2_long |> mutate(media = "BHI"),
+  dstl_chl_mq_dlfq_log2_long |> mutate(media = "CHL")
+) |>
+  filter(log2_dlfq > 0) |>
+  summarise(n_prots = mean(n_distinct(prot_id)), 
+            .by = c(sample_id, group, media))
+
+# plot, facetted by media type
+ggplot(combined_nprots, aes(x = group, y = n_prots)) +
+  geom_boxplot(width = 0.5, outlier.shape = NA, alpha = 0.7) +
+  geom_quasirandom(size = 1.2, alpha = 0.8, width = 0.18) +
+  facet_wrap(~ media, nrow = 1, scales = "fixed") +
+  coord_cartesian(ylim = c(1000, 1600)) +
+  labs(x = NULL, y = "No. of detectable proteins") +
+  theme_bw_black(base_size = 12) +
+  theme(
+    strip.text = element_text(size = 12, face = "bold"),
+    axis.text.x = element_text(size = 12)
+  )
+
+ggsave("output/07_MS_figures/fig1a_det_prots.png",
+       width = 5, height = 2.75, 
+       dpi = 300)
+

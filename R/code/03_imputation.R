@@ -8,33 +8,19 @@ rm(list = ls())
 
 ### Load packages ####
 library(tidytable) # Fast data wrangling
-library(ggplot2) # For plotting
-library(cowplot) # Plot theme
-library(imp4p) # Missing value imputation: RF, MLE, SLSA
 library(rrcovNA) # ImpSeq & ImpSeq-prob
 library(imputeLCMD) # MinProb
 library(multiUS) # Seq-KNN
-library(pheatmap) # Heatmaps
-library(RColorBrewer) # For plot colours
-library(stringr)
-library(ggdist)
 library(missForest)
-
-### Plot themes ####
-theme_set(theme_cowplot(font_size = 16))
-
-# Colourblind-safe colour palettes
-# Okabe-Ito 9 colours
-col_palette <- as.vector(palette.colors())
-
-# 15 colours
-col_palette_15 <- c("#000000","#004949","#009292","#ff6db6","#ffb6db",
-                    "#490092","#006ddb","#b66dff","#6db6ff","#b6dbff",
-                    "#920000","#924900","#db6d00","#24ff24","#ffff6d")
 
 # Import useful functions and dataframes
 source("code/00_functions.R")
-source("code/00_imput_funcs.R") # Emily Johnson's functions
+
+# Create output folders (R/output and most of R/proc are not tracked by git)
+for (d in c("output/03_imputation",
+            "proc/03_imputation")) {
+  dir.create(d, recursive = TRUE, showWarnings = FALSE)
+}
 load("output/02_exploratory_data_analysis/environment.RData")
 
 # NAguideR ranked impseq, impseqrob, rf and seqknn as best performing imputation methods for this data 
@@ -59,10 +45,6 @@ dstl_bhi_log2_impSeq <- as.data.frame(impSeq(dstl_bhi_mq_dlfq_NA_log2))
 dstl_bhi_log2_cloess_impSeq <- as.data.frame(impSeq(dstl_bhi_mq_dlfq_NA_log2_cloess))
 
 # Export
-if(!file.exists("output/03_imputation")){
-  dir.create("output/03_imputation")
-}
-
 fwrite(dstl_bhi_log2_impSeq, "output/03_imputation/bhi_70_imp_seq_log2.csv",
        row.names = TRUE)
 
@@ -124,8 +106,8 @@ dstl_bhi_log2_minprob <- as.data.frame(imputeLCMD::impute.MinProb(dstl_bhi_mq_dl
                                                                   tune.sigma = 1))
 
 dstl_bhi_log2_cloess_minprob <- as.data.frame(imputeLCMD::impute.MinProb(dstl_bhi_mq_dlfq_NA_log2_cloess,
-                                                                  q = 0.01,
-                                                                  tune.sigma = 1))
+                                                                         q = 0.01,
+                                                                         tune.sigma = 1))
 
 # Export
 fwrite(dstl_bhi_log2_minprob, "output/03_imputation/bhi_70_minprob_log2.csv",
@@ -167,7 +149,6 @@ dstl_chl_log2_minprob <- as.data.frame(imputeLCMD::impute.MinProb(dstl_chl_mq_dl
                                                                   q = 0.01,
                                                                   tune.sigma = 1))
 
-
 # Export
 fwrite(dstl_chl_log2_minprob, "output/03_imputation/chl_70_minprob_log2.csv",
        row.names = TRUE)
@@ -181,10 +162,6 @@ brc_PXD002955_mq_dlfq_log2_NA <- brc_PXD002955_mq_dlfq_log2
 brc_PXD002955_mq_dlfq_log2_NA[brc_PXD002955_mq_dlfq_log2_NA == 0] <- NA
 
 # export
-if(!file.exists("proc/03_imputation")){
-  dir.create("proc/03_imputation")
-}
-
 fwrite(brc_PXD002955_mq_dlfq_log2_NA, "proc/03_imputation/PXD002955_log2_NA.csv",
        row.names = TRUE)
 
@@ -195,8 +172,8 @@ identical(colnames(brc_PXD002955_mq_dlfq_log2_NA), meta_PXD002955$sample_id)
 
 #### Left censored imputation with MinProb ####
 PXD002955_log2_minprob <- as.data.frame(imputeLCMD::impute.MinProb(brc_PXD002955_mq_dlfq_log2_NA,
-                                                                  q = 0.01,
-                                                                  tune.sigma = 1))
+                                                                   q = 0.01,
+                                                                   tune.sigma = 1))
 
 
 # Export
@@ -226,11 +203,3 @@ PXD002961_log2_minprob <- as.data.frame(imputeLCMD::impute.MinProb(brc_PXD002961
 # Export
 fwrite(PXD002961_log2_minprob, "output/03_imputation/pxd002961_70_minprob_log2.csv",
        row.names = TRUE)
-
-
-
-
-## Save environment ####
-save.image("output/03_imputation/environment.RData")
-
-

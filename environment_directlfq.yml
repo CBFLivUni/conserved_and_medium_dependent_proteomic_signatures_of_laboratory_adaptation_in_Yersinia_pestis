@@ -1,0 +1,11 @@
+# directLFQ step (bash/01_directlfq), which activates a conda env named "directlfq".
+name: directlfq
+channels:
+  - conda-forge
+dependencies:
+  - python=3.9
+  - pip
+  - pip:
+      - directlfq==0.3.2
+      - numpy==2.0.2
+      - pandas==2.3.0

@@ -17,3 +17,19 @@ R/VennDiagram.*
 
 # manuscript and supplement
 paper/
+
+# Claude related
+CLAUDE.md
+baseline_errors.md
+claude_notes/
+
+# generated intermediates (the cached GO/KEGG lookups in proc/06 stay tracked)
+R/proc/02_exploratory_data_analysis/
+R/proc/04_differential_abundance/
+R/proc/05_AUROC_biomarker_ID/
+R/proc/06_functional_enrichment/all_sig_pathways_kegg.rds
+R/proc/06_functional_enrichment/all_collapsed_sig_terms.rds
+
+# stray R plot device files and local output backups
+R/Rplots*.pdf
+outputs_backup_*/

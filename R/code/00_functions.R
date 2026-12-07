@@ -34,68 +34,6 @@ theme_bw_black <- function(base_size = 14,
     )
 }
 
-# Background_grid from cowplot package https://wilkelab.org/cowplot/index.html
-background_grid <- function(major = c("xy", "x", "y", "only_minor", "none"),
-                            minor = c("none", "xy", "x", "y"),
-                            size.major = 0.5,
-                            size.minor = 0.2,
-                            color.major = "grey85",
-                            color.minor = "grey85",
-                            colour.major,
-                            colour.minor)
-{
-  require(ggplot2)
-  
-  if (!missing(colour.major)) {
-    color.major <- colour.major
-  }
-  if (!missing(colour.minor)) {
-    color.minor <- colour.minor
-  }
-  t <- theme(
-    panel.grid = element_line(
-      color = color.major,
-      linewidth = size.major,
-      linetype = 1,
-      lineend = "butt"
-    ),
-    panel.grid.major = NULL,
-    panel.grid.major.x = NULL,
-    panel.grid.major.y = NULL,
-    panel.grid.minor = element_line(
-      color = color.minor,
-      linewidth = size.minor,
-      linetype = 1,
-      lineend = "butt"
-    ),
-    panel.grid.minor.x = element_blank(),
-    panel.grid.minor.y = element_blank()
-  )
-  t <- switch(
-    major[1],
-    x = t + theme(panel.grid.major.y = element_blank()),
-    y = t + theme(panel.grid.major.x = element_blank()),
-    xy = t,
-    yx = t,
-    t + theme(panel.grid.major = element_blank())
-  )
-  t <- switch(
-    minor[1],
-    x = t + theme(panel.grid.minor.x = NULL),
-    y = t + theme(panel.grid.minor.y = NULL),
-    xy = t + theme(
-      panel.grid.minor.x = NULL,
-      panel.grid.minor.y = NULL
-    ),
-    yx = t + theme(
-      panel.grid.minor.x = NULL,
-      panel.grid.minor.y = NULL
-    ),
-    t
-  )
-  t
-}
-
 # Scatterplot function to plot principal components from prcomp object
 pca_scatter <-
   function(pca_obj, metadata, group, pc = c(1L, 2L),
@@ -288,38 +226,6 @@ combine_imputations <- function(orig_mat, imputed_list) {
   return(combined_df)
 }
 
-# Volcano plot function
-volcano <- function(df, top_n = NULL, size = 1.5) {
-  plt <- df |> 
-    mutate(pval_under_05 = if_else(adj.P.Val < 0.05, TRUE, FALSE)) |> 
-    mutate(highlight = if_else (pval_under_05, "B", "A")) |> 
-    ggplot(aes(x = logFC, y = -log10(adj.P.Val))) +
-    geom_point(aes(fill = highlight),
-               alpha = 0.6,
-               shape = 21,
-               colour = "white",
-               stroke = 0.01,
-               size = size
-    ) +
-    scale_fill_manual(values = c("black", "dodgerblue4")) +
-    theme_bw_black() +
-    theme(legend.position = "none") +
-    labs(x = expression(Log[2]~fold~change),
-         y = expression("−"*Log[10]*"(p-value)")
-    )
-  
-  if (!is.null(top_n)) {
-    plt <- plt + geom_text_repel(data = df |> 
-                                   filter(adj.P.Val < 0.05) |> 
-                                   arrange(adj.P.Val) |> 
-                                   slice_head(n = top_n),
-                                 aes(label = prot_id),
-                                 size = 2,
-                                 max.overlaps = 20)
-  }
-  return(plt)
-}
-
 ## ROC curve functions ####
 # Function to calculate statistics from ROC objects
 roc_stats <- function(roc_objects) {
@@ -335,62 +241,6 @@ roc_stats <- function(roc_objects) {
   }
   return(roc_stats_df)
 }
-
-# Function to plot ROC curves using yardstick
-plot_roc <- function(data, response) {
-  data |> 
-    dplyr::group_by(predictor) |> 
-    roc_curve(truth = {{ response }}, value, event_level = "second") |>
-    ggplot(aes(x = 1 - specificity, y = sensitivity,
-               colour = predictor)) +
-    geom_path(linewidth = 1) +
-    scale_x_continuous(expand = expansion(c(0, 0.1))) +
-    scale_y_continuous(expand = expansion(c(0, 0.1))) +
-    scale_colour_manual(values = col_palette) +
-    labs(y = "Sensitivity",
-         colour = NULL) +
-    theme(legend.position = "right")
-}
-
-#### Differential abundance analysis functions ####
-# Function to fit limma models for each group dummy variable
-limma_group_dummies <- function(mat, meta, dummy) {
-  # Define design matrix
-  group <- factor(meta[[dummy]])
-  design <- model.matrix(~ 0 + group)
-  
-  # Fit model
-  fit <- lmFit(mat, design = design)
-  return(fit)
-}
-
-# Function to take a limma model and return statistics from a specific contrast
-limma_contrast <- function(fit, contrast) {
-  cntrst <- makeContrasts(contrasts = contrast,
-                          levels = fit$design)
-  
-  # Estimate coefficients and SEs for contrasts
-  fit_contrsts <- contrasts.fit(fit, contrasts = cntrst)
-  
-  # Compute moderated statistics
-  fit_contrsts <- eBayes(fit_contrsts)
-  
-  # Extract DE statistics
-  toptable <- topTable(fit_contrsts, number = Inf) |>
-    as_tidytable(.keep_rownames = "prot_id") |> 
-    mutate(pval_under_05 = if_else(adj.P.Val < 0.05, TRUE, FALSE)) |> 
-    arrange(adj.P.Val)
-  
-  return(toptable)
-}
-
-# Function to fit models and return DA statistics from the specified contrast
-limma_da <- function(mat, meta, dummy, contrast = "group1-group0") {
-  fit <- limma_group_dummies(mat, meta, dummy)
-  toptable <- limma_contrast(fit, contrast)
-  return(toptable)
-}
-
 
 ##### GO analysis
 
