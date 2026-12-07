@@ -1,17 +1,9 @@
 ## Set up ####
 library(tidytable)
-library(ggplot2)
-library(readxl)
 library(janitor)
-library(ggdist)
-library(limma)
 library(pROC)
 library(conflicted)
 library(stringr)
-library(UpSetR)
-library(VennDiagram)
-library(patchwork)
-library(ggpubr)
 
 # Resolve conflicts 
 conflicts_prefer(tidytable::filter)
@@ -65,23 +57,9 @@ rownames(dstl_chl_log2_NA) <- dstl_chl_log2_NA[,1]
 dstl_chl_log2_NA <-  dstl_chl_log2_NA[,-1]
 
 
-# Set theme 
-theme_set(theme_bw_black(base_size = 14))
-
-# Colourblind-friendly palette
-col_palette <- as.vector(palette.colors())
-
-
 ## ROC Curve analysis #####
 ## Identify protein biomarkers with ROC AUC 
-## Investigation 1: Compare Zero and MinProb imputation within BHI media
-# Compare two sets of DA prots identified with limma: 
-# Set A: Zero imputed
-da_set_zero <- lab_vs_wild_da |>
-  filter(pval_under_05 == T) |>
-  pull(prot_id)
-
-# Set B: MinProb imputed
+## BHI: DA proteins from the MinProb-imputed limma analysis
 da_set_mp <- lab_vs_wild_mp_da |>
   filter(pval_under_05 == T) |>
   pull(prot_id)
@@ -114,29 +92,19 @@ run_roc_analysis <- function(prot_ids, df_long) {
 dstl_bhi_log2_minprob_long <- longform_with_meta(dstl_bhi_log2_minprob_mat, "log2_dlfq", meta)
 
 # Compute ROC stats 
-da_set_zero_roc_stats <- run_roc_analysis(da_set_zero, dstl_bhi_mq_dlfq_log2_long)
 da_set_bhi_mp_roc_stats <- run_roc_analysis(da_set_mp, dstl_bhi_log2_minprob_long)
 
 # save for stats 
 write.csv(da_set_bhi_mp_roc_stats, "output/05_auroc_biomarker_ID/bhi_da_mp_roc_stats.csv")
 saveRDS(da_set_bhi_mp_roc_stats, "output/05_auroc_biomarker_ID/da_set_bhi_mp_roc_stats.rds")
 
-# How many proteins with AUC=1 in each? How many overlap? How many are unique? 
-perfect_roc_zero_prots <- da_set_zero_roc_stats |>
-  filter(auc == 1) |>
-  pull(predictor)
-length(perfect_roc_zero_prots) # 454
-
+# How many proteins have AUC = 1? 
 perfect_roc_mp_prots <- da_set_bhi_mp_roc_stats |>
   filter(auc == 1) |>
   pull(predictor)
 length(perfect_roc_mp_prots) # 487
 
 saveRDS(perfect_roc_mp_prots, "proc/05_AUROC_biomarker_ID/perfect_roc_mp_bhi_prots.rds")
-
-length(intersect(perfect_roc_zero_prots, perfect_roc_mp_prots)) # 451 overlap 
-length(setdiff(perfect_roc_zero_prots, perfect_roc_mp_prots)) # 3 in zero imputed that are not in mp
-length(setdiff(perfect_roc_mp_prots, perfect_roc_zero_prots)) # 36 additional in mp that were not in zero
 
 
 # Dstl_CHL ####
