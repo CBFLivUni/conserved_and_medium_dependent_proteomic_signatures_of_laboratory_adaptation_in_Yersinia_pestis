@@ -202,14 +202,6 @@ lab_vs_wild_mp_da <- lab_vs_wild_mp_da |>
     sig_direction = factor(sig_direction, levels = c("Up", "Down", "ns"))
   )
 
-# lab_vs_wild_mp_da <- results_mp |>
-#   tibble::as_tibble(rownames = "prot_id") |>
-#   mutate(point_colour = case_when(
-#     prot_id %in% dstl_perfect_biomarkers ~ "Biomarker",
-#     adj.P.Val < 0.05 ~ "Significant",
-#     TRUE ~ "n.s."
-#   ))
-
 lab_vs_wild_mp_da_chl <- lab_vs_wild_mp_da_chl |>
   mutate(
     sig_direction = case_when(
@@ -220,15 +212,7 @@ lab_vs_wild_mp_da_chl <- lab_vs_wild_mp_da_chl |>
     sig_direction = factor(sig_direction, levels = c("Up", "Down", "ns"))
   )
 
-# lab_vs_wild_mp_da_chl <- lab_vs_wild_mp_da_chl |>
-#   mutate(point_colour = case_when(
-#     prot_id %in% dstl_perfect_biomarkers ~ "Biomarker",
-#     adj.P.Val < 0.05 ~ "Significant",
-#     TRUE ~ "n.s."
-#   ))
-
 sig_colours <- c("Up" = "firebrick", "Down" = "dodgerblue4", "ns" = "black")
-#sig_colours <- c("Biomarker" = "dodgerblue4", "Significant" = "firebrick", "n.s." = "black")
 
 lab_vs_wild_mp_da_volcano <- ggplot(lab_vs_wild_mp_da,
                                     aes(x = logFC, y = -log10(adj.P.Val))) +
@@ -979,69 +963,6 @@ ggsave(
 # Read in tables with NA vals 
 dstl_bhi_mq_dlfq_NA_log2 <- readRDS("proc/02_exploratory_data_analysis/dstl_bhi_mq_dlfq_NA_log2.rds")
 dstl_chl_mq_dlfq_NA_log2 <- readRDS("proc/02_exploratory_data_analysis/dstl_chl_mq_dlfq_NA_log2.rds")
-# Convert matrix to tidytable
-bhi_tt <- dstl_bhi_mq_dlfq_NA_log2 |>
-  as_tidytable(.keep_rownames = "prot_id")
-
-chl_tt <- dstl_chl_mq_dlfq_NA_log2 |>
-  as_tidytable(.keep_rownames = "prot_id")
-
-# Overall missingness
-bhi_tt %>%
-  pivot_longer(-prot_id, names_to = "sample", values_to = "intensity") %>%
-  summarise(prop_missing = mean(is.na(intensity)))
-
-chl_tt %>%
-  pivot_longer(-prot_id, names_to = "sample", values_to = "intensity") %>%
-  summarise(prop_missing = mean(is.na(intensity)))
-
-# Missingness per group 
-# join metadata
-bhi_long <- bhi_tt %>%
-  pivot_longer(-prot_id, names_to = "sample", values_to = "intensity") %>%
-  left_join(meta, by = c("sample" = "sample_id"))
-
-chl_long <- chl_tt %>%
-  pivot_longer(-prot_id, names_to = "sample", values_to = "intensity") %>%
-  left_join(meta_dstl_chl, by = c("sample" = "sample_id"))
-
-# calculate missingness by group
-bhi_long %>%
-  group_by(group) %>%
-  summarise(prop_missing = mean(is.na(intensity)))
-
-chl_long %>%
-  group_by(group) %>%
-  summarise(prop_missing = mean(is.na(intensity)))
-
-# protein level missingness per group
-# proteins missing per group
-bhi_tt_prot_lev <- bhi_tt %>%
-  mutate(present_lab = rowSums(!is.na(select(., meta$sample_id[meta$group=="Lab"]))),
-         present_wild = rowSums(!is.na(select(., meta$sample_id[meta$group=="Wildtype"])))) %>%
-  select(prot_id, present_lab, present_wild)
-
-chl_tt_prot_lev <- chl_tt %>%
-  mutate(present_lab = rowSums(!is.na(select(., meta_dstl_chl$sample_id[meta_dstl_chl$group=="Lab"]))),
-         present_wild = rowSums(!is.na(select(., meta_dstl_chl$sample_id[meta_dstl_chl$group=="Wildtype"])))) %>%
-  select(prot_id, present_lab, present_wild)
-
-# how many times were >7 detected in one group and 0 in the other? 
-bhi_tt_prot_lev |>
-  filter(present_lab > present_wild) |>
-  nrow()
-bhi_tt_prot_lev |>
-  filter(present_wild > present_lab) |>
-  nrow()
-
-chl_tt_prot_lev |>
-  filter(present_lab > present_wild) |>
-  nrow()
-
-chl_tt_prot_lev |>
-  filter(present_wild > present_lab) |>
-  nrow()
-
 # Is missingness intensity dependent? 
 mean_intensity <- rowMeans(dstl_bhi_log2_minprob_mat, na.rm = TRUE)
 n_missing <- rowSums(is.na(dstl_bhi_mq_dlfq_NA_log2))
