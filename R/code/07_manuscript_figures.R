@@ -1066,7 +1066,7 @@ write_xlsx(
     BHI = lab_vs_wild_mp_da,
     CHL = lab_vs_wild_mp_da_chl
   ),
-  path = "../../manuscript/supplementary_tables/Supp1_lab_vs_wild_minprob_DA.xlsx"
+  path = "output/07_MS_figures/supplementary_tables/Supp1_lab_vs_wild_minprob_DA.xlsx"
 )
 
 # Supp 2: AUC results
@@ -1082,7 +1082,7 @@ write_xlsx(
     PXD002955 = auroc_mp_2955,
     PXD002961 = auroc_mp_2961
   ),
-  path = "../../manuscript/supplementary_tables/Supp2_AUC_stats.xlsx"
+  path = "output/07_MS_figures/supplementary_tables/Supp2_AUC_stats.xlsx"
 )
 
 # Supp 3: Functional enrichment results 
@@ -1108,7 +1108,7 @@ write_xlsx(
     KEGG_BHI = fgsea_kegg_bhi_lab_vs_wild_export,
     KEGG_CHL = fgsea_kegg_chl_lab_vs_wild_export
   ),
-  path = "../../manuscript/supplementary_tables/Supp3_FGSEA_res.xlsx"
+  path = "output/07_MS_figures/supplementary_tables/Supp3_FGSEA_res.xlsx"
 )
 
 
