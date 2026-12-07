@@ -226,38 +226,6 @@ combine_imputations <- function(orig_mat, imputed_list) {
   return(combined_df)
 }
 
-# Volcano plot function
-volcano <- function(df, top_n = NULL, size = 1.5) {
-  plt <- df |> 
-    mutate(pval_under_05 = if_else(adj.P.Val < 0.05, TRUE, FALSE)) |> 
-    mutate(highlight = if_else (pval_under_05, "B", "A")) |> 
-    ggplot(aes(x = logFC, y = -log10(adj.P.Val))) +
-    geom_point(aes(fill = highlight),
-               alpha = 0.6,
-               shape = 21,
-               colour = "white",
-               stroke = 0.01,
-               size = size
-    ) +
-    scale_fill_manual(values = c("black", "dodgerblue4")) +
-    theme_bw_black() +
-    theme(legend.position = "none") +
-    labs(x = expression(Log[2]~fold~change),
-         y = expression("−"*Log[10]*"(p-value)")
-    )
-  
-  if (!is.null(top_n)) {
-    plt <- plt + geom_text_repel(data = df |> 
-                                   filter(adj.P.Val < 0.05) |> 
-                                   arrange(adj.P.Val) |> 
-                                   slice_head(n = top_n),
-                                 aes(label = prot_id),
-                                 size = 2,
-                                 max.overlaps = 20)
-  }
-  return(plt)
-}
-
 ## ROC curve functions ####
 # Function to calculate statistics from ROC objects
 roc_stats <- function(roc_objects) {
