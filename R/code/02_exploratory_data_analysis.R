@@ -16,7 +16,6 @@ library(FactoMineR)
 conflicts_prefer(tidytable::filter)
 conflicts_prefer(tidytable::`%in%`)
 
-
 # Load functions
 source("code/00_functions.R")
 
@@ -49,6 +48,12 @@ meta <- read_xlsx("proc/01_qc/meta_msdap.xlsx") |>
     sample_id = gsub("_", "", shortname)) |>
   # remove reference samples
   filter(!(sample_id %in% c("ref01", "ref02", "ref03")))
+
+if(!file.exists("proc/02_exploratory_data_analysis")){
+  dir.create("proc/02_exploratory_data_analysis")
+}
+
+saveRDS(meta, "proc/02_exploratory_data_analysis/meta_bhi.rds")
 
 # Check all samples in meta are in dlfq table (and vice versa)
 all(meta$sample_id %in% colnames(dstl_bhi_mq_dlfq))
@@ -274,6 +279,8 @@ dstl_bhi_mq_dlfq_long <- longform_with_meta(dstl_bhi_mq_dlfq, "dlfq", meta)
 dstl_bhi_mq_dlfq_log2_long <- longform_with_meta(dstl_bhi_mq_dlfq_log2, "log2_dlfq", meta)
 dstl_bhi_mq_dlfq_log2_cloess_long <- longform_with_meta(dstl_bhi_mq_dlfq_log2_cloess, "norm_dlfq", meta)
 
+# Save 
+saveRDS(dstl_bhi_mq_dlfq_log2_long, "proc/02_exploratory_data_analysis/dstl_bhi_mq_dlfq_log2_long.rds")
 
 ### Upset plots ####
 # Identify proteins that are non-missing in all samples from a group
@@ -296,6 +303,7 @@ dstl_bhi_mq_dlfq_log2_long |>
   pull(log2_dlfq) |>
   min()
 
+# 18.24017
 
 # To get a sense of the smallest observed dLFQ values, plot a histogram of the mean 
 # log2(dLFQ + 1) values for each protein
@@ -309,6 +317,7 @@ write.csv(dstl_bhi_mq_dlfq_NA, file = "raw/dstl_bhi/txt/peptides.txt.protein_int
 
 # log transform 
 dstl_bhi_mq_dlfq_NA_log2 <- log2(dstl_bhi_mq_dlfq_NA + 1)
+saveRDS(dstl_bhi_mq_dlfq_NA_log2, "proc/02_exploratory_data_analysis/dstl_bhi_mq_dlfq_NA_log2.rds")
 
 # cyclic LOESS
 dstl_bhi_mq_dlfq_NA_log2_cloess <- normalizeCyclicLoess(
@@ -408,14 +417,14 @@ col_palette_diverge <-  colorRampPalette(rev(brewer.pal(n = 7, name =
 # Plot heatmap of discrete missing values
 # PDF
 pheatmap::pheatmap(dstl_bhi_missing_mat_discrete,
-         color = c("black", "white"),
-         annotation_col = annotation_col,
-         show_rownames = FALSE,
-         legend_breaks = c(0, 1),
-         legend_labels = c("Detected", "Missing"),
-         border_color = NA#,
-        #filename = "output/02_exploratory_data_analysis/missingness_heatmap_discrete.pdf"
-        )
+                   color = c("black", "white"),
+                   annotation_col = annotation_col,
+                   show_rownames = FALSE,
+                   legend_breaks = c(0, 1),
+                   legend_labels = c("Detected", "Missing"),
+                   border_color = NA#,
+                   #filename = "output/02_exploratory_data_analysis/missingness_heatmap_discrete.pdf"
+)
 
 # Missingness strongly clusters by group
 
@@ -436,6 +445,9 @@ meta_dstl_chl <- read_xlsx("proc/01_qc/meta_dstl_chl_msdap.xlsx") |>
   select(-`...1`) |>
   # remove reference samples
   filter(!(group %in% c("Reference")))
+
+# save 
+saveRDS(meta_dstl_chl, "proc/02_exploratory_data_analysis/meta_dstl_chl.rds")
 
 # Check all samples in meta are in dlfq table (and vice versa)
 all(meta_dstl_chl$sample_id %in% colnames(dstl_chl_mq_dlfq))
@@ -462,9 +474,18 @@ fwrite(list(pestis_ids),
 
 # # Filter to retain only proteins present in at least 7 samples
 # # i.e. 70% non-missing values in at least one group
-nrow(dstl_chl_mq_dlfq) 
+nrow(dstl_chl_mq_dlfq) # 1318 prots before filtering
 dstl_chl_mq_dlfq <- dstl_chl_mq_dlfq[rowSums(dstl_chl_mq_dlfq > 0, na.rm = TRUE) >=7,]
-nrow(dstl_chl_mq_dlfq) 
+nrow(dstl_chl_mq_dlfq) # 1182 after
+
+# replace all zeros in matrix with NA - for calculations later on 
+dstl_chl_mq_dlfq_NA <- dstl_chl_mq_dlfq
+dstl_chl_mq_dlfq_NA[dstl_chl_mq_dlfq_NA == 0] <- NA
+
+# log transform 
+dstl_chl_mq_dlfq_NA_log2 <- log2(dstl_chl_mq_dlfq_NA + 1)
+saveRDS(dstl_chl_mq_dlfq_NA_log2, "proc/02_exploratory_data_analysis/dstl_chl_mq_dlfq_NA_log2.rds")
+
 
 ## Normalisation ####
 # Log2(intensity + 1)
@@ -608,6 +629,8 @@ head(loadings[order(abs(loadings[,2]), decreasing = TRUE), ], 20)
 # Convert log2 norm to long format 
 dstl_chl_mq_dlfq_log2_long <- longform_with_meta(dstl_chl_mq_dlfq_log2, "log2_dlfq", meta_dstl_chl)
 
+saveRDS(dstl_chl_mq_dlfq_log2_long, "proc/02_exploratory_data_analysis/dstl_chl_mq_dlfq_log2_long.rds")
+
 
 ### Upset plots ####
 # Identify proteins that are non-missing in all samples from a group
@@ -628,7 +651,7 @@ upst_all_detected_per_group_dstl_chl_mq_dlfq <- upset(
 
 # Protein intensities from direct LFQ (dLFQ)
 brc_PXD002955_mq_dlfq <- fread(
-    "raw/PXD002955/txt/peptides.txt.protein_intensities.tsv"
+  "raw/PXD002955/txt/peptides.txt.protein_intensities.tsv"
 ) |>
   as.matrix(rownames = "protein")
 
@@ -947,7 +970,7 @@ prot_detect_counts <- brc_PXD002955_mq_dlfq_log2_long %>%
 # Plot histogram
 ggplot(prot_detect_counts, aes(x = num_samples_detected)) +
   geom_histogram(binwidth = 1, fill = "#1f77b4", color = "white") +
- # facet_wrap(~ group) +
+  # facet_wrap(~ group) +
   labs(
     x = "Number of samples where protein detected",
     y = "Number of proteins",
@@ -1139,8 +1162,5 @@ upst_all_detected_per_group_brc_PXD002961_mq_dlfq <- upset(
 
 
 ## Save environment ####
-if(!file.exists("output/02_exploratory_data_analysis")){
-  dir.create("output/02_exploratory_data_analysis")
-}
 save.image("output/02_exploratory_data_analysis/environment.RData")
 

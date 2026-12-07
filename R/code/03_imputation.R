@@ -59,10 +59,6 @@ dstl_bhi_log2_impSeq <- as.data.frame(impSeq(dstl_bhi_mq_dlfq_NA_log2))
 dstl_bhi_log2_cloess_impSeq <- as.data.frame(impSeq(dstl_bhi_mq_dlfq_NA_log2_cloess))
 
 # Export
-if(!file.exists("output/03_imputation")){
-  dir.create("output/03_imputation")
-}
-
 fwrite(dstl_bhi_log2_impSeq, "output/03_imputation/bhi_70_imp_seq_log2.csv",
        row.names = TRUE)
 
@@ -124,8 +120,8 @@ dstl_bhi_log2_minprob <- as.data.frame(imputeLCMD::impute.MinProb(dstl_bhi_mq_dl
                                                                   tune.sigma = 1))
 
 dstl_bhi_log2_cloess_minprob <- as.data.frame(imputeLCMD::impute.MinProb(dstl_bhi_mq_dlfq_NA_log2_cloess,
-                                                                  q = 0.01,
-                                                                  tune.sigma = 1))
+                                                                         q = 0.01,
+                                                                         tune.sigma = 1))
 
 # Export
 fwrite(dstl_bhi_log2_minprob, "output/03_imputation/bhi_70_minprob_log2.csv",
@@ -167,7 +163,6 @@ dstl_chl_log2_minprob <- as.data.frame(imputeLCMD::impute.MinProb(dstl_chl_mq_dl
                                                                   q = 0.01,
                                                                   tune.sigma = 1))
 
-
 # Export
 fwrite(dstl_chl_log2_minprob, "output/03_imputation/chl_70_minprob_log2.csv",
        row.names = TRUE)
@@ -181,10 +176,6 @@ brc_PXD002955_mq_dlfq_log2_NA <- brc_PXD002955_mq_dlfq_log2
 brc_PXD002955_mq_dlfq_log2_NA[brc_PXD002955_mq_dlfq_log2_NA == 0] <- NA
 
 # export
-if(!file.exists("proc/03_imputation")){
-  dir.create("proc/03_imputation")
-}
-
 fwrite(brc_PXD002955_mq_dlfq_log2_NA, "proc/03_imputation/PXD002955_log2_NA.csv",
        row.names = TRUE)
 
@@ -195,8 +186,8 @@ identical(colnames(brc_PXD002955_mq_dlfq_log2_NA), meta_PXD002955$sample_id)
 
 #### Left censored imputation with MinProb ####
 PXD002955_log2_minprob <- as.data.frame(imputeLCMD::impute.MinProb(brc_PXD002955_mq_dlfq_log2_NA,
-                                                                  q = 0.01,
-                                                                  tune.sigma = 1))
+                                                                   q = 0.01,
+                                                                   tune.sigma = 1))
 
 
 # Export

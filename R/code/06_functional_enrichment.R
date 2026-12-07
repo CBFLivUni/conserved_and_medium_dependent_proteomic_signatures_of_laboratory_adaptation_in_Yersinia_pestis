@@ -21,7 +21,6 @@ conflicts_prefer(tidytable::`%in%`)
 conflicts_prefer(tidytable::select)
 conflicts_prefer(tidytable::rename)
 conflicts_prefer(tidytable::map)
-conflicts_prefer(tidytable::desc)
 conflicts_prefer(base::intersect)
 conflicts_prefer(base::setdiff)
 conflicts_prefer(base::union)
@@ -38,7 +37,8 @@ load("output/04_differential_abundance/environment.RData")
 simulated_data <- TRUE
 # Set lookup thresholds depending on dataset
 sig_col <- if (simulated_data) "pval" else "padj"
-sig_cut <- if(simulated_data) 0.05 else 0.1
+sig_cut <- if(simulated_data) 0.2 else 0.1
+
 ###############################################################################
 # 01. Build Master Annotation Database (run once) 
 ###############################################################################
@@ -68,10 +68,6 @@ uniprot_features <- read.csv("../python/proc/ypestis_dlfq_bvbrc_to_uniprot_annot
 
 # ---- Combined annotation master table
 annotations_master <- full_join(bvbrc_features, uniprot_features, by = "brc_id")
-
-if(!file.exists("proc/06_functional_enrichment")){
-  dir.create("proc/06_functional_enrichment")
-}
 
 saveRDS(annotations_master, "proc/06_functional_enrichment/annotations_master.rds")
 
@@ -139,7 +135,7 @@ if (file.exists("proc/06_functional_enrichment/go_labels_master.rds")) {
 } else {
   go_labels_master <- fetch_go_labels(go_with_ancestors_unique, pause_sec = 0.2) 
   saveRDS(go_labels_master, "proc/06_functional_enrichment/go_labels_master.rds")
-
+  
 }
 
 # Convert named list of accessions to dataframe 
@@ -164,6 +160,7 @@ saveRDS(go_master_db, "proc/06_functional_enrichment/go_acc_names_prots_master_d
 ###############################################################################
 # 03a. FGSEA Dstl BHI
 ###############################################################################
+set.seed(123)
 
 # Pull all relevant proteins and GO terms from GO_master_db 
 go_bhi <- go_master_db |>
@@ -214,10 +211,6 @@ go_set_sizes_bhi_df |> summarise(
 )
 
 # Save annotated set sizes table
-if(!file.exists("output/06_functional_enrichment")){
-  dir.create("output/06_functional_enrichment")
-}
-
 write.csv(go_set_sizes_bhi_df, "output/06_functional_enrichment/GO_bhi_gene_set_sizes.csv")
 
 ## FGSEA ####
@@ -232,41 +225,36 @@ bhi_lab_vs_wild_ranked <- lab_vs_wild_mp_da |>
 # - filter out singletons and very high level terms 
 #   with minSize and maxSize
 fgsea_GO_bhi_lab_vs_wild <- fgsea(pathways = go_bhi_list,
-                             stats = bhi_lab_vs_wild_ranked,
-                             minSize = 2,
-                             eps = 0.0,
-                             maxSize = 250,
-                             nPermSimple = 10000
-                             )
-
-# Quick check: are positive and negative FCs hugely unblanaced? 
-nrow(lab_vs_wild_mp_da[logFC>0])
-nrow(lab_vs_wild_mp_da[logFC<0])
-
-# Save full list 
-#write_xlsx(fgsea_GO_bhi_lab_vs_wild, "output/06_functional_enrichment/GO_bhi_gsea_res.xlsx")
-
-# How many significant terms? 
-#nrow(lab_vs_wild_mp_da[adj.P.Val<0.1])
-nrow(fgsea_GO_bhi_lab_vs_wild[get(sig_col) < sig_cut]) # 0 
-
-# Collapse significant pathways to reduce redundancy  
-collapsedPathways <- collapsePathways(
-  fgsea_GO_bhi_lab_vs_wild[order(pval)][get(sig_col) < sig_cut],
-                                      go_bhi_list, bhi_lab_vs_wild_ranked)
-# Extract collapsed pathways
-mainPathways <- fgsea_GO_bhi_lab_vs_wild[pathway %in% collapsedPathways$mainPathways][
-  order(-NES), pathway]
-
-plotGseaTable(go_bhi_list[mainPathways], bhi_lab_vs_wild_ranked, fgsea_GO_bhi_lab_vs_wild, 
-              gseaParam = 0.1,
-              colwidths = c(5.4, 1.8, 0.8, 1.0, 1.0),
-               pathwayLabelStyle = list(size = 12)
+                                  stats = bhi_lab_vs_wild_ranked,
+                                  minSize = 10,
+                                  eps = 0.0,
+                                  maxSize = 300,
+                                  nPermSimple = 10000
 )
 
-if(!file.exists("output/06_functional_enrichment/plots")){
-  dir.create("output/06_functional_enrichment/plots")
-}
+# Quick check: are positive and negative FCs hugely unblanaced? 
+nrow(lab_vs_wild_mp_da[logFC>0]) #904
+nrow(lab_vs_wild_mp_da[logFC<0]) #675
+
+# Save full list 
+write_xlsx(fgsea_GO_bhi_lab_vs_wild, "output/06_functional_enrichment/GO_bhi_gsea_res.xlsx")
+saveRDS(fgsea_GO_bhi_lab_vs_wild, "output/06_functional_enrichment/fgsea_GO_bhi_lab_vs_wild.rds")
+
+# How many significant terms? 
+nrow(fgsea_GO_bhi_lab_vs_wild[get(sig_col) < sig_cut]) 
+
+# Collapse significant pathways to reduce redundancy   
+collapsedPathways <- collapsePathways(fgsea_GO_bhi_lab_vs_wild[order(pval)][get(sig_col) < sig_cut], 
+                                      go_bhi_list, bhi_lab_vs_wild_ranked)
+# Extract collapsed pathways
+mainPathwaysBHI <- fgsea_GO_bhi_lab_vs_wild[pathway %in% collapsedPathways$mainPathways][
+  order(-NES), pathway]
+
+plotGseaTable(go_bhi_list[mainPathwaysBHI], bhi_lab_vs_wild_ranked, fgsea_GO_bhi_lab_vs_wild, 
+              gseaParam = 0.1,
+              colwidths = c(5.4, 1.8, 0.8, 1.0, 1.0),
+              pathwayLabelStyle = list(size = 12)
+)
 
 ggsave("output/06_functional_enrichment/plots/fgsea_GO_bhi_lab_v_wild_collapsed_pw.pdf", width = 14, height = 20)
 
@@ -337,19 +325,20 @@ chl_lab_vs_wild_ranked <- lab_vs_wild_mp_da_chl |>
 # perform FGSEA
 fgsea_GO_chl_lab_vs_wild <- fgsea(pathways = go_chl_list,
                                   stats = chl_lab_vs_wild_ranked,
-                                  minSize = 2,
+                                  minSize = 10,
                                   eps = 0.0,
-                                  maxSize = 250,
+                                  maxSize = 300,
                                   nPermSimple = 10000
                                   
 )
 
-#write_xlsx(fgsea_GO_chl_lab_vs_wild, "output/06_functional_enrichment/GO_chl_gsea_res.xlsx")
+write_xlsx(fgsea_GO_chl_lab_vs_wild, "output/06_functional_enrichment/GO_chl_gsea_res.xlsx")
+saveRDS(fgsea_GO_chl_lab_vs_wild, "output/06_functional_enrichment/fgsea_GO_chl_lab_vs_wild.rds")
 
 # How many singificant? 
 nrow(fgsea_GO_chl_lab_vs_wild[get(sig_col) < sig_cut])
 
-# Plot significant pathways only
+# Plot significant pathways only (padj < 0.1)
 sig_pathways <- fgsea_GO_chl_lab_vs_wild[get(sig_col) < sig_cut, pathway]
 
 plotGseaTable(go_chl_list[sig_pathways], chl_lab_vs_wild_ranked, fgsea_GO_chl_lab_vs_wild, 
@@ -363,14 +352,13 @@ ggsave("output/06_functional_enrichment/plots/fgsea_GO_chl_lab_v_wild_sig_pw.pdf
 
 # Plot collapsed significant pathways
 # Collapse significant pathways (use p <0.2) to reduce redundancy
-
-collapsedPathways <- collapsePathways(fgsea_GO_chl_lab_vs_wild[order(pval)][get(sig_col) < sig_cut],
+collapsedPathways <- collapsePathways(fgsea_GO_chl_lab_vs_wild[order(pval)][get(sig_col) < 0.2],
                                       go_chl_list, chl_lab_vs_wild_ranked)
 # Extract collapsed pathways
-mainPathways <- fgsea_GO_chl_lab_vs_wild[pathway %in% collapsedPathways$parentPathways][
+mainPathwaysCHL <- fgsea_GO_chl_lab_vs_wild[pathway %in% collapsedPathways$parentPathways][
   order(-NES), pathway]
 
-plotGseaTable(go_chl_list[mainPathways], chl_lab_vs_wild_ranked, fgsea_GO_chl_lab_vs_wild, 
+plotGseaTable(go_chl_list[mainPathwaysCHL], chl_lab_vs_wild_ranked, fgsea_GO_chl_lab_vs_wild, 
               gseaParam = 0.1,
               colwidths = c(5.4, 1.8, 0.8, 1.0, 1.0),
               pathwayLabelStyle = list(size = 12)
@@ -399,129 +387,6 @@ plotGseaTable(go_chl_list[top_n_pathways], chl_lab_vs_wild_ranked, fgsea_GO_chl_
 )
 
 ggsave("output/06_functional_enrichment/plots/fgsea_GO_chl_lab_v_wild_top10_updown.pdf", width = 14, height = 20)
-
-########## HEATMAP
-# Plot heatmap of BHI and CHL side by side 
-
-### 1) Helper: significance stars
-star_code <- function(p) {
-  case_when(
-    is.na(p)    ~ "",
-    p < 0.01   ~ "***",
-    p < 0.05    ~ "**",
-    p < 0.1    ~ "*",
-    TRUE        ~ ""
-  )
-}
-
-### 2) Get top 20 pos & neg NES from each result (if sig)
-
-get_top_terms <- function(fgsea_res, n = 20) {
-  top_pos <- fgsea_res |> 
-    filter(get(sig_col) < sig_cut) |>
-    arrange(desc(NES)) |>
-    slice_head(n = n)
-  top_neg <- fgsea_res |> arrange(NES) |> 
-    filter(get(sig_col) < sig_cut) |>
-    slice_head(n = n)
-  bind_rows(top_pos, top_neg)
-}
-
-bhi_top <- get_top_terms(fgsea_GO_bhi_lab_vs_wild, 20)
-chl_top <- get_top_terms(fgsea_GO_chl_lab_vs_wild, 20)
-
-### 3) Union of pathway names
-all_top_terms <- union(bhi_top$pathway, chl_top$pathway)
-
-### 4) Build combined table
-heatmap_df <- data.frame(pathway = all_top_terms) |>
-  # Add BHI NES + padj
-  left_join(
-    fgsea_GO_bhi_lab_vs_wild |> select(pathway, NES, padj) |>
-      rename(NES_BHI = NES, padj_BHI = padj),
-    by = "pathway"
-  ) |>
-  # Add CHL NES + padj
-  left_join(
-    fgsea_GO_chl_lab_vs_wild |> select(pathway, NES, padj) |>
-      rename(NES_CHL = NES, padj_CHL = padj),
-    by = "pathway"
-  ) |>
-  # Add stars
-  mutate(
-    star_BHI = star_code(padj_BHI),
-    star_CHL = star_code(padj_CHL)
-  )
-
-### 5) Build matrices
-nes_mat <- heatmap_df |>
-  select(pathway, NES_BHI, NES_CHL) |>
-  rename(BHI = NES_BHI, CHL = NES_CHL) |>
-  tibble::column_to_rownames("pathway") |>
-  as.matrix()
-
-star_mat <- heatmap_df |>
-  select(pathway, star_BHI, star_CHL) |>
-  rename(BHI = star_BHI, CHL = star_CHL) |>
-  tibble::column_to_rownames("pathway") |>
-  as.matrix()
-
-# 6) Define colour scheme for NES
-heatmap_palette <- rev(colorRampPalette(c(
-  "#B2182B",   # red
-  "#F4A582",   # orange
-  "white",
-  "#92C5DE",   # light blue
-  "#2166AC"    # dark blue
-))(100))
-
-col_fun <- circlize::colorRamp2(
-  seq(min(nes_mat, na.rm=TRUE), max(nes_mat, na.rm=TRUE), length.out = 100),
-  heatmap_palette
-)
-
-# Replace NAs with zeros for plotting sim data (shouldn't change real data)
-nes_for_clust <- replace(nes_mat, is.na(nes_mat), 0)
-
-# 7) Plot complex heatmap
-ht <- Heatmap(
-  nes_mat,
-  name = "NES",
-  col = col_fun,
-  na_col = "grey90",
-  cluster_rows = hclust(dist(nes_for_clust)),
-  cluster_columns = FALSE,
-  
-  ## pheatmap-like cell borders
-  border = TRUE,
-  rect_gp = gpar(col = "white", lwd = 0.5),
-  
-  show_row_names = TRUE,
-  row_names_gp = gpar(fontsize = 12),
-  row_names_max_width = unit(17, "cm"),
-  show_column_names = TRUE,
-  column_names_gp = gpar(fontsize = 14, fontface = "bold"),
-  column_names_rot = 0,
-  column_names_side = "top",
-  column_names_centered = TRUE,
-  
-  cell_fun = function(j, i, x, y, width, height, fill) {
-    lab <- star_mat[i, j]
-    if (!is.na(lab) && lab != "") {
-      grid.text(lab, x, y, gp = gpar(fontsize = 10, fontface = "bold"))
-    }
-  },
-  heatmap_legend_param = list(
-    title_gp = gpar(fontsize = 14, fontface = "bold"),
-    labels_gp = gpar(fontsize = 12)
-  ),
-  row_dend_width = unit(2, "cm")
-)
-
-draw(ht, heatmap_legend_side = "bottom")
-draw(ht, padding = unit(c(5,5,5,5), "mm"))
-
-# this is saved manually with the viewer
 
 ##############################################################################
 ####### Prepare KEGG master database 
@@ -706,19 +571,22 @@ bvbrc_uniprot_pathways_bhi <- bvbrc_uniprot_pathways_proteins |>
 
 # perform FGSEA
 fgsea_kegg_bhi_lab_vs_wild <- fgsea(pathways = bvbrc_uniprot_pathways_bhi,
-                                  stats = bhi_lab_vs_wild_ranked,
-                                  minSize = 2,
-                                  #eps = 0.0,
-                                  maxSize = 100,
-                                  nPermSimple = 10000
+                                    stats = bhi_lab_vs_wild_ranked,
+                                    minSize = 5,
+                                    #eps = 0.0,
+                                    maxSize = 100,
+                                    nPermSimple = 10000
 )
 
 
 # Save full list 
-#write_xlsx(fgsea_kegg_bhi_lab_vs_wild, "output/06_functional_enrichment/KEGG_bhi_gsea_res.xlsx")
+saveRDS(fgsea_kegg_bhi_lab_vs_wild, "output/06_functional_enrichment/fgsea_kegg_bhi_lab_vs_wild.rds")
 
 # Extract significant (padj < 0.1) pathways
 sig_pathways <- fgsea_kegg_bhi_lab_vs_wild[get(sig_col) < sig_cut]
+
+# how many?
+nrow(sig_pathways) # 18
 
 # Order by descending NES 
 sig_pathways <- sig_pathways[order(-NES)]
@@ -729,9 +597,9 @@ sig_pathway_names <- sig_pathways$pathway
 # Plot GSEA for all significant pathways
 plotGseaTable(
   bvbrc_uniprot_pathways_bhi[sig_pathway_names], bhi_lab_vs_wild_ranked, fgsea_kegg_bhi_lab_vs_wild, 
-              gseaParam = 0.1,
-              colwidths = c(5, 2.2, 0.8, 1.0, 1.0),
-              pathwayLabelStyle = list(size = 12)
+  gseaParam = 0.1,
+  colwidths = c(5, 2.2, 0.8, 1.0, 1.0),
+  pathwayLabelStyle = list(size = 12)
 )
 
 ggsave("output/06_functional_enrichment/plots/fgsea_KEGG_bhi_lab_v_wild_signif.pdf", width = 8, height = 6)
@@ -745,7 +613,7 @@ bvbrc_uniprot_pathways_chl <- bvbrc_uniprot_pathways_proteins |>
 # perform FGSEA
 fgsea_kegg_chl_lab_vs_wild <- fgsea(pathways = bvbrc_uniprot_pathways_chl,
                                     stats = chl_lab_vs_wild_ranked,
-                                    minSize = 2,
+                                    minSize = 5,
                                     #eps = 0.0,
                                     maxSize = 100,
                                     nPermSimple = 10000
@@ -753,27 +621,19 @@ fgsea_kegg_chl_lab_vs_wild <- fgsea(pathways = bvbrc_uniprot_pathways_chl,
 
 
 # Save full list 
-#write_xlsx(fgsea_kegg_chl_lab_vs_wild, "output/06_functional_enrichment/KEGG_chl_gsea_res.xlsx")
+saveRDS(fgsea_kegg_chl_lab_vs_wild, "output/06_functional_enrichment/fgsea_kegg_chl_lab_vs_wild.rds")
 
-# Collapse significant pathways to reduce redundancy   
-collapsedPathways <- collapsePathways(fgsea_kegg_chl_lab_vs_wild[order(pval)], 
-                                      bvbrc_uniprot_pathways_chl, chl_lab_vs_wild_ranked)
-# Extract collapsed pathways
-mainPathways <- fgsea_kegg_chl_lab_vs_wild[pathway %in% collapsedPathways$mainPathways][
-  order(-NES), pathway]
+sig_pathways <- fgsea_kegg_chl_lab_vs_wild[get(sig_col) < sig_cut]
 
-plotGseaTable(bvbrc_uniprot_pathways_chl[mainPathways], chl_lab_vs_wild_ranked, fgsea_kegg_chl_lab_vs_wild, 
-              gseaParam = 0.1,
-              colwidths = c(5.4, 1.8, 0.8, 1.0, 1.0),
-              pathwayLabelStyle = list(size = 12)
-)
+# how many?
+nrow(sig_pathways) # 1
 
 
 ######## HEATMAP 
 
 # ---- All KEGG pathways with padj < 0.1 in at least one of BHI or CHL ----
 sig_bhi <- fgsea_kegg_bhi_lab_vs_wild |>
-filter(get(sig_col) < sig_cut) |>
+  filter(get(sig_col) < sig_cut) |>
   pull(pathway)
 
 sig_chl <- fgsea_kegg_chl_lab_vs_wild |>
@@ -781,85 +641,9 @@ sig_chl <- fgsea_kegg_chl_lab_vs_wild |>
   pull(pathway)
 
 all_sig_pathways <- union(sig_bhi, sig_chl)
-
-# ---- Combine NES and padj for both datasets ----
-kegg_heatmap_df <- data.frame(pathway = all_sig_pathways) |>
-  left_join(fgsea_kegg_bhi_lab_vs_wild |> select(pathway, NES, padj) |>
-              rename(NES_BHI = NES, padj_BHI = padj),
-            by = "pathway") |>
-  left_join(fgsea_kegg_chl_lab_vs_wild |> select(pathway, NES, padj) |>
-              rename(NES_CHL = NES, padj_CHL = padj),
-            by = "pathway") |>
-  mutate(
-    star_BHI = star_code(padj_BHI),
-    star_CHL = star_code(padj_CHL)
-  )
-
-### 5) Build matrices
-kegg_nes_mat <- kegg_heatmap_df |>
-  select(pathway, NES_BHI, NES_CHL) |>
-  rename(BHI = NES_BHI, CHL = NES_CHL) |>
-  tibble::column_to_rownames("pathway") |>
-  as.matrix()
-
-kegg_star_mat <- kegg_heatmap_df |>
-  select(pathway, star_BHI, star_CHL) |>
-  rename(BHI = star_BHI, CHL = star_CHL) |>
-  tibble::column_to_rownames("pathway") |>
-  as.matrix()
-
-# 6) Define colour scheme for NES
-
-# center symmetrically around zero:
-max(abs(kegg_nes_mat), na.rm = TRUE)
-# max absolute value is 2.65591 - center heatmap from 3 to -3
-
-col_fun <- circlize::colorRamp2(
-  c(-3, -3/2, 0, 3/2, 3),
-  rev(c(
-    "#B2182B",   # red
-    "#F4A582",   # orange
-    "white",
-    "#92C5DE",   # light blue
-    "#2166AC"    # dark blue
-  ))
-)
+saveRDS(all_sig_pathways, "proc/06_functional_enrichment/all_sig_pathways_kegg.rds")
 
 
-# 7) Plot complex heatmap
-ht <- Heatmap(
-  kegg_nes_mat,
-  name = "NES",
-  col = col_fun,
-  cluster_rows = TRUE,
-  cluster_columns = FALSE,
-  
-  ## pheatmap-like cell borders
-  border = TRUE,
-  rect_gp = gpar(col = "white", lwd = 0.5),
-  
-  show_row_names = TRUE,
-  row_names_gp = gpar(fontsize = 12),
-  row_names_max_width = unit(15, "cm"),
-  show_column_names = TRUE,
-  column_names_gp = gpar(fontsize = 14, fontface = "bold"),
-  column_names_rot = 0,
-  column_names_side = "top",
-  column_names_centered = TRUE,
-  
-  cell_fun = function(j, i, x, y, width, height, fill) {
-    lab <- kegg_star_mat[i, j]
-    if (!is.na(lab) && lab != "") {
-      grid.text(lab, x, y, gp = gpar(fontsize = 10, fontface = "bold"))
-    }
-  },
-  heatmap_legend_param = list(
-    title_gp = gpar(fontsize = 14, fontface = "bold"),
-    labels_gp = gpar(fontsize = 12)
-  ),
-  row_dend_width = unit(2, "cm")
-)
 
-draw(ht, heatmap_legend_side = "bottom")
 
 save.image("output/06_functional_enrichment/environment.RData")

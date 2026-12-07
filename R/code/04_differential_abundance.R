@@ -26,6 +26,11 @@ conflicts_prefer(tidytable::`%in%`)
 source("code/00_functions.R")
 load("output/02_exploratory_data_analysis/environment.RData")
 
+# Create folders
+if(!file.exists("proc/04_differential_abundance")){
+  dir.create("proc/04_differential_abundance")
+}
+
 # read in rf imputed dfs
 dstl_bhi_log2_rf_df <- fread("output/03_imputation/bhi_70_random_forest_log2.csv")
 
@@ -68,6 +73,10 @@ dstl_bhi_log2_minprob_mat <- data.matrix(dstl_bhi_log2_minprob_df[,-1])
 rownames(dstl_bhi_log2_minprob_mat) <- dstl_bhi_log2_minprob_df[[1]]
 mode(dstl_bhi_log2_minprob_mat) <- "numeric"
 
+# save for plotting
+saveRDS(dstl_bhi_log2_minprob_mat, 
+        "proc/04_differential_abundance/dstl_bhi_log2_minprob_mat.rds")
+
 ## Mean-SD plots of log2 dLFQ intensities ####
 # Check order of samples by column in each matrix matches metadata - should return TRUE
 identical(colnames(dstl_bhi_log2_rf_mat), meta$sample_id)
@@ -102,10 +111,10 @@ mean_sd_plot <- function(df, title) {
       title = title
     ) +
     theme_bw(base_size = 14) #+
-    # theme(
-    #   plot.title = element_text(size = 14, face = "bold"),
-    #   axis.title = element_text(size = 12)
-    #)
+  # theme(
+  #   plot.title = element_text(size = 14, face = "bold"),
+  #   axis.title = element_text(size = 12)
+  #)
 }
 
 # Make plots
@@ -184,12 +193,13 @@ lab_vs_wild_mp_da <- results_mp |>
 
 volcano(lab_vs_wild_mp_da)
 
+saveRDS(lab_vs_wild_mp_da, "proc/04_differential_abundance/lab_vs_wild_mp_da.rds")
 
 # Compare all the 3 imputations ####
 # Define DA sets 
 da_sets <- list(
- zero = lab_vs_wild_da[pval_under_05 == TRUE, prot_id],
- randomforest = lab_vs_wild_rf_da[pval_under_05 == TRUE, prot_id],
+  zero = lab_vs_wild_da[pval_under_05 == TRUE, prot_id],
+  randomforest = lab_vs_wild_rf_da[pval_under_05 == TRUE, prot_id],
   minProb = lab_vs_wild_mp_da[pval_under_05 == TRUE, prot_id]
 )
 
@@ -245,46 +255,46 @@ zero_v_rf_flips <- zero |>
 
 # Plot 
 zero_v_rf_flips_plot <- ggplot(zero_v_rf_flips) +
-    geom_segment(aes(x = prot_id, xend = prot_id,
-                     y = logFC_zero, yend = logFC_rf,
-                     alpha = flips), color = "darkgrey", linewidth = 0.75) +
-    geom_point(aes(x = prot_id, y = logFC_zero, alpha = flips, color = "Zero"),
-               size = 2.5) +
-    geom_point(aes(x = prot_id, y = logFC_rf, alpha = flips, color = "RF"),
-               size = 2.5) +
-    geom_hline(yintercept = 0, linetype = "dashed", colour = "black") +
-    scale_alpha_manual(values = c("TRUE" = 1, "FALSE" = 0.04)) +
-    scale_colour_manual(values = c("Zero" = "blue", "RF" = "red3"),
-                        name = "Imputation") +
-    coord_flip() +
-    labs(x = NULL, y = "log2 fold-change",
-         title = "Zero vs RF imputed") +
-    theme_bw(base_size = 16) + 
-    theme(legend.position = "top", 
-          axis.text.y = element_blank(),
-          axis.ticks.y = element_blank(),
-          panel.grid.major = element_blank(),
-          panel.grid.minor = element_blank())
+  geom_segment(aes(x = prot_id, xend = prot_id,
+                   y = logFC_zero, yend = logFC_rf,
+                   alpha = flips), color = "darkgrey", linewidth = 0.75) +
+  geom_point(aes(x = prot_id, y = logFC_zero, alpha = flips, color = "Zero"),
+             size = 2.5) +
+  geom_point(aes(x = prot_id, y = logFC_rf, alpha = flips, color = "RF"),
+             size = 2.5) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "black") +
+  scale_alpha_manual(values = c("TRUE" = 1, "FALSE" = 0.04)) +
+  scale_colour_manual(values = c("Zero" = "blue", "RF" = "red3"),
+                      name = "Imputation") +
+  coord_flip() +
+  labs(x = NULL, y = "log2 fold-change",
+       title = "Zero vs RF imputed") +
+  theme_bw(base_size = 16) + 
+  theme(legend.position = "top", 
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank())
 
 # filter to sig in rf only 
 zero_v_rf_sig_flips <- zero_v_rf_flips |>
   filter(flips & sig_rf)
 
 zero_v_rf_sig_flips_plot <- ggplot(zero_v_rf_sig_flips) +
-      geom_segment(aes(x = prot_id, xend = prot_id,
-                       y = logFC_zero, yend = logFC_rf), color = "darkgrey", linewidth = 1) +
-      geom_point(aes(x = prot_id, y = logFC_zero, colour = "Zero"),
-                  size = 4) +
-      geom_point(aes(x = prot_id, y = logFC_rf, colour = "RF"),
-                  size = 4) +
-      geom_hline(yintercept = 0, linetype = "dashed", colour = "black") +
-      scale_colour_manual(values = c("Zero" = "blue", "RF" = "red3"),
-                          name = "Imputation") +
-      coord_flip() +
-      labs(x = NULL, y = "log2 fold-change",
-           title = "Zero vs RF imputed") +
-      theme_bw(base_size = 16) + 
-      theme(legend.position = "top")
+  geom_segment(aes(x = prot_id, xend = prot_id,
+                   y = logFC_zero, yend = logFC_rf), color = "darkgrey", linewidth = 1) +
+  geom_point(aes(x = prot_id, y = logFC_zero, colour = "Zero"),
+             size = 4) +
+  geom_point(aes(x = prot_id, y = logFC_rf, colour = "RF"),
+             size = 4) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "black") +
+  scale_colour_manual(values = c("Zero" = "blue", "RF" = "red3"),
+                      name = "Imputation") +
+  coord_flip() +
+  labs(x = NULL, y = "log2 fold-change",
+       title = "Zero vs RF imputed") +
+  theme_bw(base_size = 16) + 
+  theme(legend.position = "top")
 
 
 # b) minprob imputed 
@@ -297,26 +307,26 @@ zero_v_mp_flips <- zero |>
 
 # Plot 
 zero_v_mp_flips_plot <- ggplot(zero_v_mp_flips) +
-      geom_segment(aes(x = prot_id, xend = prot_id,
-                       y = logFC_zero, yend = logFC_mp,
-                       alpha = flips), color = "darkgrey", linewidth = 0.75) +
-      geom_point(aes(x = prot_id, y = logFC_zero, alpha = flips, colour = "Zero"),
-                 size = 2.5) +
-      geom_point(aes(x = prot_id, y = logFC_mp, alpha = flips, colour = "MinProb"),
-                  size = 2.5) +
-      scale_alpha_manual(values = c("TRUE" = 1, "FALSE" = 0.04)) +
-      scale_colour_manual(values = c("Zero" = "blue", "MinProb" = "red3"), 
-                          name = "Imputation") +
-      geom_hline(yintercept = 0, linetype = "dashed", colour = "black") +
-      coord_flip() +
-      labs(x = NULL, y = "log2 fold-change",
-           title = "Zero vs MinProb imputed") +
-      theme_bw(base_size = 14) + 
-      theme(legend.position = "top", 
-            axis.text.y = element_blank(),
-            axis.ticks.y = element_blank(),
-            panel.grid.major = element_blank(),
-            panel.grid.minor = element_blank())
+  geom_segment(aes(x = prot_id, xend = prot_id,
+                   y = logFC_zero, yend = logFC_mp,
+                   alpha = flips), color = "darkgrey", linewidth = 0.75) +
+  geom_point(aes(x = prot_id, y = logFC_zero, alpha = flips, colour = "Zero"),
+             size = 2.5) +
+  geom_point(aes(x = prot_id, y = logFC_mp, alpha = flips, colour = "MinProb"),
+             size = 2.5) +
+  scale_alpha_manual(values = c("TRUE" = 1, "FALSE" = 0.04)) +
+  scale_colour_manual(values = c("Zero" = "blue", "MinProb" = "red3"), 
+                      name = "Imputation") +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "black") +
+  coord_flip() +
+  labs(x = NULL, y = "log2 fold-change",
+       title = "Zero vs MinProb imputed") +
+  theme_bw(base_size = 14) + 
+  theme(legend.position = "top", 
+        axis.text.y = element_blank(),
+        axis.ticks.y = element_blank(),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank())
 
 # Note none are significant in MP
 
@@ -385,14 +395,14 @@ problem_rf_plot_df <- imputations_df_long |>
   filter(protein %in% problem_prots_rf)  
 
 ggplot(problem_rf_plot_df, aes(x = as.numeric(value), y = group, fill = group)) +
-    geom_boxplot() +
-    geom_swarm(aes(color = imputed), alpha = 0.7, ) +
-    scale_fill_manual(values = c("Lab" = "black", "Wildtype" = "grey")) +
-    scale_color_manual(values = c("TRUE" = "red", "FALSE" = "blue")) +
-    facet_wrap_paginate(~ protein + method, ncol = 3, nrow = 4, page = 1, scales = "free_x") +
-    labs(x = NULL, y = NULL) +
-    theme(axis.text.y = element_blank())
-  
+  geom_boxplot() +
+  geom_swarm(aes(color = imputed), alpha = 0.7, ) +
+  scale_fill_manual(values = c("Lab" = "black", "Wildtype" = "grey")) +
+  scale_color_manual(values = c("TRUE" = "red", "FALSE" = "blue")) +
+  facet_wrap_paginate(~ protein + method, ncol = 3, nrow = 4, page = 1, scales = "free_x") +
+  labs(x = NULL, y = NULL) +
+  theme(axis.text.y = element_blank())
+
 ggplot(problem_rf_plot_df, aes(x = as.numeric(value), y = group, fill = group)) +
   geom_boxplot() +
   geom_swarm(aes(color = imputed), alpha = 0.7, ) +
@@ -493,6 +503,10 @@ dstl_chl_log2_minprob_mat <- data.matrix(dstl_chl_log2_minprob_df[,-1])
 rownames(dstl_chl_log2_minprob_mat) <- dstl_chl_log2_minprob_df[[1]]
 mode(dstl_chl_log2_minprob_mat) <- "numeric"
 
+# save
+saveRDS(dstl_chl_log2_minprob_mat, 
+        "proc/04_differential_abundance/dstl_chl_log2_minprob_mat.rds")
+
 ## Mean-SD plots of log2 dLFQ intensities ####
 # Check order of samples by column in each matrix matches metadata - should return TRUE
 identical(colnames(dstl_chl_log2_minprob_mat), meta_dstl_chl$sample_id)
@@ -516,11 +530,15 @@ lab_vs_wild_mp_da_chl <- results_mp_chl |>
 
 volcano(lab_vs_wild_mp_da_chl)
 
-# Save environment 
-if(!file.exists("output/04_differential_abundance")){
-  dir.create("output/04_differential_abundance")
-}
+# save
+saveRDS(lab_vs_wild_mp_da_chl, "proc/04_differential_abundance/lab_vs_wild_mp_da_chl.rds")
 
+write.csv(lab_vs_wild_mp_da, 
+          "output/04_differential_abundance/lab_vs_wild_mp_da_stats.csv")
+write.csv(lab_vs_wild_mp_da_chl, 
+          "output/04_differential_abundance/lab_vs_wild_mp_da_chl_stats.csv")
+
+# Save environment 
 save.image("output/04_differential_abundance/environment.RData")
 
 
