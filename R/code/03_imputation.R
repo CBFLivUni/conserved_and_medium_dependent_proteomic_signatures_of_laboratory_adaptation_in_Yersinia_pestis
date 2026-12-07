@@ -40,7 +40,6 @@ for (d in c("output/03_imputation",
             "proc/03_imputation")) {
   dir.create(d, recursive = TRUE, showWarnings = FALSE)
 }
-source("code/00_imput_funcs.R") # Emily Johnson's functions
 load("output/02_exploratory_data_analysis/environment.RData")
 
 # NAguideR ranked impseq, impseqrob, rf and seqknn as best performing imputation methods for this data 
