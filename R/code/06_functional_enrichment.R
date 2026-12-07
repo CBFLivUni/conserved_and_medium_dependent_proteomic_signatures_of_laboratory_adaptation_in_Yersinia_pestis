@@ -13,7 +13,6 @@ library(writexl)
 library(stringr)
 library(httr)
 library(jsonlite)
-library(ComplexHeatmap)
 
 # Resolve conflicts 
 conflicts_prefer(tidytable::filter)
@@ -76,26 +75,6 @@ uniprot_features <- read.csv("../python/proc/ypestis_dlfq_bvbrc_to_uniprot_annot
 annotations_master <- full_join(bvbrc_features, uniprot_features, by = "brc_id")
 
 saveRDS(annotations_master, "proc/06_functional_enrichment/annotations_master.rds")
-
-########
-# Quick stats - how many proteins have go terms/pathways?
-bvbrc_v_uniprot_summary_tab <- tibble::tibble(
-  Source = c("BVBRC", "Uniprot"),
-  Total = c(
-    nrow(bvbrc_features),
-    nrow(uniprot_features)
-  ),
-  With_GO = c(
-    sum(bvbrc_features$go != ""),
-    sum(uniprot_features$go_accessions != "" & !is.na(uniprot_features$go_accessions)) 
-  ),
-  With_Pathway = c(
-    sum(!is.na(bvbrc_features$pathway_name)),
-    sum(!is.na(uniprot_features$kegg_pathways))
-  )
-)
-
-bvbrc_v_uniprot_summary_tab # Uniprot much higher - but may be very high level terms
 
 ###############################################################################
 # 02. Prepare GO Gene Sets (run once)
@@ -174,50 +153,11 @@ go_bhi <- go_master_db |>
   filter(lengths(proteins) > 0)
 
 
-# Check how many proteins present, is it similar to the number of proteins? 
-# Pull all unique protein IDs from the GO sets
-proteins_in_go <- go_bhi$proteins |> unlist() |> unique()
-
-# Intersect with your original vector of all BHI gene IDs
-overlap <- intersect(proteins_in_go, gene_ids_bhi)
-
-# Quick summary
-summary_tab <- tibble::tibble(
-  category = c("Total in BHI", "In GO sets", "Overlap"),
-  count = c(length(gene_ids_bhi),
-            length(proteins_in_go),
-            length(overlap))
-)
-
-summary_tab
-
 ## Summary ##
 go_bhi_list <- go_bhi |>
   select(go_name, proteins) |>
   filter(!is.na(go_name), !startsWith(go_name, "obsolete")) |>
   tibble::deframe()
-
-go_set_sizes <- tidytable::map_int(go_bhi_list, length)
-
-go_set_sizes_bhi_df <- tibble::tibble(
-  go_id = names(go_set_sizes),
-  n_proteins = go_set_sizes
-) |> 
-  filter(!is.na(go_id)) |> 
-  arrange(desc(n_proteins))
-
-# Summary statistics of gene set sizes
-go_set_sizes_bhi_df |> summarise(
-  total_terms = n(),
-  singleton_sets = sum(n_proteins == 1),
-  small_1_5 = sum(n_proteins > 1 & n_proteins <= 5),
-  medium_6_20 = sum(n_proteins >= 6 & n_proteins <= 20),
-  large_21_250 = sum(n_proteins > 20 & n_proteins <= 250),
-  very_large_251_plus = sum(n_proteins > 250)
-)
-
-# Save annotated set sizes table
-write.csv(go_set_sizes_bhi_df, "output/06_functional_enrichment/GO_bhi_gene_set_sizes.csv")
 
 ## FGSEA ####
 # produce ranked list 
@@ -259,14 +199,6 @@ collapsedPathways <- collapsePathways(fgsea_GO_bhi_lab_vs_wild[order(pval)][get(
 mainPathwaysBHI <- fgsea_GO_bhi_lab_vs_wild[pathway %in% collapsedPathways$mainPathways][
   order(-NES), pathway]
 
-plotGseaTable(go_bhi_list[mainPathwaysBHI], bhi_lab_vs_wild_ranked, fgsea_GO_bhi_lab_vs_wild, 
-              gseaParam = 0.1,
-              colwidths = c(5.4, 1.8, 0.8, 1.0, 1.0),
-              pathwayLabelStyle = list(size = 12)
-)
-
-ggsave("output/06_functional_enrichment/plots/fgsea_GO_bhi_lab_v_wild_collapsed_pw.pdf", width = 14, height = 20)
-
 ###############################################################################
 # 03b. FGSEA Dstl CHL
 ###############################################################################
@@ -276,53 +208,10 @@ go_chl <- go_master_db |>
   mutate(proteins = map(proteins, ~ intersect(.x, gene_ids_chl))) |>
   filter(lengths(proteins) > 0)
 
-# Check how many proteins present, is it similar to the total number of proteins? 
-# Pull all unique protein IDs from the GO sets
-proteins_in_go <- go_chl$proteins |> unlist() |> unique()
-
-# Intersect with your original vector of all BHI gene IDs
-overlap <- intersect(proteins_in_go, gene_ids_chl)
-
-# Quick summary
-summary_tab_chl <- tibble::tibble(
-  category = c("Total in CHL", "In GO sets", "Overlap"),
-  count = c(length(gene_ids_chl),
-            length(proteins_in_go),
-            length(overlap))
-)
-
-summary_tab_chl
-
 go_chl_list <- go_chl |>
   select(go_name, proteins) |>
   filter(!is.na(go_name), !startsWith(go_name, "obsolete")) |>
   tibble::deframe()
-
-## Summary ##
-go_set_sizes <- tidytable::map_int(go_chl_list, length)
-
-go_set_sizes_chl_df <- tibble::tibble(
-  go_id = names(go_set_sizes),
-  n_proteins = go_set_sizes
-) |> 
-  filter(!is.na(go_id)) |> 
-  arrange(desc(n_proteins))
-
-# Summary statistics of gene set sizes
-go_set_sizes_chl_df |> summarise(
-  total_terms = n(), #2947
-  singleton_sets = sum(n_proteins == 1), #1280
-  small_1_5 = sum(n_proteins > 1 & n_proteins <= 5), # 865
-  medium_6_20 = sum(n_proteins >= 6 & n_proteins <= 20), #490
-  large_21_250 = sum(n_proteins > 20 & n_proteins <= 250), #283
-  very_large_251_plus = sum(n_proteins > 250), #29
-  plus500 = sum(n_proteins > 500) #12
-)
-
-
-# Save annotated set sizes table
-write.csv(go_set_sizes_chl_df, "output/06_functional_enrichment/GO_chl_gene_set_sizes.csv")
-
 
 # Produce ranked list 
 chl_lab_vs_wild_ranked <- lab_vs_wild_mp_da_chl |>
@@ -349,19 +238,6 @@ saveRDS(fgsea_GO_chl_lab_vs_wild, "output/06_functional_enrichment/fgsea_GO_chl_
 # How many singificant? 
 nrow(fgsea_GO_chl_lab_vs_wild[get(sig_col) < sig_cut])
 
-# Plot significant pathways only (padj < 0.1)
-sig_pathways <- fgsea_GO_chl_lab_vs_wild[get(sig_col) < sig_cut, pathway]
-
-plotGseaTable(go_chl_list[sig_pathways], chl_lab_vs_wild_ranked, fgsea_GO_chl_lab_vs_wild, 
-              gseaParam = 0.1,
-              colwidths = c(5.4, 1.8, 0.8, 1.0, 1.0),
-              pathwayLabelStyle = list(size = 12)
-)
-
-ggsave("output/06_functional_enrichment/plots/fgsea_GO_chl_lab_v_wild_sig_pw.pdf", width = 14, height = 20)
-
-
-# Plot collapsed significant pathways
 # Collapse significant pathways (use p <0.2) to reduce redundancy
 collapsedPathways <- collapsePathways(fgsea_GO_chl_lab_vs_wild[order(pval)][get(sig_col) < 0.2],
                                       go_chl_list, chl_lab_vs_wild_ranked)
@@ -376,36 +252,6 @@ mainPathwaysCHL <- fgsea_GO_chl_lab_vs_wild[pathway %in% collapsedPathways$paren
 # Fig 3 caption ("significant terms ... in either BHI or CHL, after collapsing")
 all_collapsed_sig_terms <- union(mainPathwaysBHI, mainPathwaysCHL)
 saveRDS(all_collapsed_sig_terms, "proc/06_functional_enrichment/all_collapsed_sig_terms.rds")
-
-plotGseaTable(go_chl_list[mainPathwaysCHL], chl_lab_vs_wild_ranked, fgsea_GO_chl_lab_vs_wild, 
-              gseaParam = 0.1,
-              colwidths = c(5.4, 1.8, 0.8, 1.0, 1.0),
-              pathwayLabelStyle = list(size = 12)
-)
-
-ggsave("output/06_functional_enrichment/plots/fgsea_GO_chl_lab_v_wild_collapsed_pw.pdf", width = 14, height = 20)
-
-
-# Plot pathways with 10 most positive and negative NES 
-# Select top 10 pos and neg NES
-top_pos <- fgsea_GO_chl_lab_vs_wild |>
-  arrange(desc(NES)) |>
-  slice_head(n = 10)
-
-top_neg <- fgsea_GO_chl_lab_vs_wild |>
-  arrange(NES) |>
-  slice_head(n = 10) |>
-  arrange(desc(NES))
-
-top_n_pathways <- c(top_pos$pathway, top_neg$pathway)
-
-plotGseaTable(go_chl_list[top_n_pathways], chl_lab_vs_wild_ranked, fgsea_GO_chl_lab_vs_wild, 
-              gseaParam = 0.1,
-              colwidths = c(5.4, 1.8, 0.8, 1.0, 1.0),
-              pathwayLabelStyle = list(size = 12)
-)
-
-ggsave("output/06_functional_enrichment/plots/fgsea_GO_chl_lab_v_wild_top10_updown.pdf", width = 14, height = 20)
 
 ##############################################################################
 ####### Prepare KEGG master database 
@@ -530,47 +376,6 @@ final_pw_table <- kegg_df_master |>
   filter(!is.na(pathway_id)) |>
   select(-kegg_id)
 
-# make gene:pathway list for comparison
-kegg_pathways <- final_pw_table |>
-  group_by(brc_id) |>
-  summarise(
-    kegg_pathways = paste(unique(pathway_name), collapse = ", "),
-    .groups = "drop"
-  )
-
-# combine with pathways from bvbrc 
-bvbrc_uniprot_pathways <- annotations_master |>
-  select(brc_id, pathway_name) |>
-  rename(bvbrc_pathways = pathway_name) |>
-  left_join(kegg_pathways, by = "brc_id")
-
-# from inspection, worthwhile combining the two sets of pathway annotations 
-
-
-# 1. Pull all unique proteins from the KEGG mapping
-proteins_in_kegg <- kegg_master_db$proteins |> unlist() |> unique()
-
-# 2. Pull all proteins that have a known pathway_name in the annotations table
-proteins_in_annotations <- annotations_master |>
-  filter(!is.na(pathway_name) & pathway_name != "") |>
-  pull(brc_id) |>
-  unique()
-
-# 3. Compute overlap
-overlap <- intersect(proteins_in_kegg, proteins_in_annotations)
-
-# 4. Summarize counts
-summary_tab <- tibble::tibble(
-  category = c("Total in annotations", "In KEGG master db", "Overlap"),
-  count = c(length(proteins_in_annotations),
-            length(proteins_in_kegg),
-            length(overlap))
-)
-
-summary_tab
-
-# ---------
-
 # Combine bvbrc pathway and uniprot kegg into one named list for fgsea 
 
 bvbrc_uniprot_pathways_proteins <- final_pw_table |>
@@ -606,22 +411,6 @@ sig_pathways <- fgsea_kegg_bhi_lab_vs_wild[get(sig_col) < sig_cut]
 
 # how many?
 nrow(sig_pathways) # 18
-
-# Order by descending NES 
-sig_pathways <- sig_pathways[order(-NES)]
-
-# Extract pathway names 
-sig_pathway_names <- sig_pathways$pathway
-
-# Plot GSEA for all significant pathways
-plotGseaTable(
-  bvbrc_uniprot_pathways_bhi[sig_pathway_names], bhi_lab_vs_wild_ranked, fgsea_kegg_bhi_lab_vs_wild, 
-  gseaParam = 0.1,
-  colwidths = c(5, 2.2, 0.8, 1.0, 1.0),
-  pathwayLabelStyle = list(size = 12)
-)
-
-ggsave("output/06_functional_enrichment/plots/fgsea_KEGG_bhi_lab_v_wild_signif.pdf", width = 8, height = 6)
 
 ## Repeat for CHL
 # pull CHL only kegg pathways 
@@ -661,8 +450,3 @@ sig_chl <- fgsea_kegg_chl_lab_vs_wild |>
 
 all_sig_pathways <- union(sig_bhi, sig_chl)
 saveRDS(all_sig_pathways, "proc/06_functional_enrichment/all_sig_pathways_kegg.rds")
-
-
-
-
-save.image("output/06_functional_enrichment/environment.RData")
