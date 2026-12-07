@@ -46,6 +46,8 @@ dstl_chl_log2_minprob_long <- readRDS("proc/05_AUROC_biomarker_ID/dstl_chl_log2_
 perfect_roc_mp_prots <- readRDS("proc/05_AUROC_biomarker_ID/perfect_roc_mp_bhi_prots.rds")
 perfect_roc_chl_mp_prots <- readRDS("proc/05_AUROC_biomarker_ID/perfect_roc_chl_mp_prots.rds")
 dstl_perfect_biomarkers <- readRDS("output/05_auroc_biomarker_ID/perfect_biomarkers_shared.rds")
+bhi_perfect_biomarkers <- readRDS("output/05_auroc_biomarker_ID/bhi_only_perfect_biomarkers.rds")
+chl_perfect_biomarkers <- readRDS("output/05_auroc_biomarker_ID/chl_only_perfect_biomrkers.rds")
 
 # roc stats 
 bhi_roc_stats <- read.csv("output/05_auroc_biomarker_ID/bhi_da_mp_roc_stats.csv")[,-1]
@@ -67,6 +69,10 @@ all_sig_pathways <- readRDS("proc/06_functional_enrichment/all_sig_pathways_kegg
 length(unique(dstl_bhi_log2_minprob_long$prot_id))
 # how many uniqie in CHL
 length(unique(dstl_chl_log2_minprob_long$prot_id))
+
+# how many proteins are shared between the BHI and CHL datasets (after filtering)
+length(intersect(unique(dstl_bhi_log2_minprob_long$prot_id),
+                 unique(dstl_chl_log2_minprob_long$prot_id)))
 
 combined_nprots <- bind_rows(
   dstl_bhi_log2_minprob_long |> mutate(media = "BHI"),
@@ -1040,5 +1046,52 @@ write_xlsx(
   path = "output/07_MS_figures/supplementary_tables/Supp3_FGSEA_res.xlsx"
 )
 
+# Supp 4: Proteins with AUC = 1 in one medium only (BHI sheet: AUC = 1 in BHI but
+# not in CHL; CHL sheet: the reverse). Columns ending .x are the medium the protein 
+# is a perfect biomarker in, .y are the other medium (NA if not detected there; 
+# auc.y is only available for proteins that were DA in the other medium)
+annotations_master <- readRDS("proc/06_functional_enrichment/annotations_master.rds")
+
+s4_annots <- annotations_master |>
+  select(brc_id, gene_symbol, product, uni_prot_id) |>
+  distinct(brc_id, .keep_all = TRUE)
+
+# direction of fold change, as defined in 05 (relative to BHI)
+s4_direction <- lab_vs_wild_mp_da |>
+  select(prot_id, logFC) |>
+  inner_join(lab_vs_wild_mp_da_chl |> select(prot_id, logFC), by = "prot_id",
+             suffix = c("_bhi", "_chl")) |>
+  mutate(direction_class = case_when(
+    logFC_bhi > 0 & logFC_chl > 0 ~ "Same_Up",
+    logFC_bhi < 0 & logFC_chl < 0 ~ "Same_Down",
+    logFC_bhi > 0 & logFC_chl < 0 ~ "Up_in_BHI",
+    logFC_bhi < 0 & logFC_chl > 0 ~ "Down_in_BHI"
+  )) |>
+  select(prot_id, direction_class)
+
+make_s4_sheet <- function(ids, stats_x, roc_x, stats_y, roc_y) {
+  stats_x |>
+    filter(prot_id %in% ids) |>
+    select(prot_id, logFC.x = logFC, adj.P.Val.x = adj.P.Val) |>
+    left_join(roc_x |> select(prot_id = predictor, auc.x = auc), by = "prot_id") |>
+    left_join(s4_annots, by = c("prot_id" = "brc_id")) |>
+    left_join(stats_y |> select(prot_id, logFC.y = logFC, adj.P.Val.y = adj.P.Val),
+              by = "prot_id") |>
+    left_join(roc_y |> select(prot_id = predictor, auc.y = auc), by = "prot_id") |>
+    left_join(s4_direction, by = "prot_id") |>
+    mutate(abs_logFC_x = abs(logFC.x)) |>
+    arrange(desc(abs_logFC_x)) |>
+    select(-abs_logFC_x)
+}
+
+write_xlsx(
+  list(
+    BHI = make_s4_sheet(bhi_perfect_biomarkers, lab_vs_wild_mp_da, bhi_roc_stats,
+                        lab_vs_wild_mp_da_chl, chl_roc_stats),
+    CHL = make_s4_sheet(chl_perfect_biomarkers, lab_vs_wild_mp_da_chl, chl_roc_stats,
+                        lab_vs_wild_mp_da, bhi_roc_stats)
+  ),
+  path = "output/07_MS_figures/supplementary_tables/Supp4_media_specific_perfect_biomarkers.xlsx"
+)
 
 # Done 
