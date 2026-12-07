@@ -261,7 +261,6 @@ brc_PXD002961_mq_dlfq <- brc_PXD002961_mq_dlfq[, meta_PXD002961$sample_id]
 nrow(meta_PXD002961[group == "Wildtype"]) # 48
 nrow(meta_PXD002961[group == "Lab"]) # 33
 
-## !! will need to decide how to filter 70% 
 # Choose 24 (~70% of 33 (lab samples))
 nrow(brc_PXD002961_mq_dlfq) # 1048 prots before filtering
 brc_PXD002961_mq_dlfq <- brc_PXD002961_mq_dlfq[rowSums(brc_PXD002961_mq_dlfq > 0, na.rm = TRUE) >=24,]

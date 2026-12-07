@@ -238,8 +238,8 @@ saveRDS(fgsea_GO_chl_lab_vs_wild, "output/06_functional_enrichment/fgsea_GO_chl_
 # How many singificant? 
 nrow(fgsea_GO_chl_lab_vs_wild[get(sig_col) < sig_cut])
 
-# Collapse significant pathways (use p <0.2) to reduce redundancy
-collapsedPathways <- collapsePathways(fgsea_GO_chl_lab_vs_wild[order(pval)][get(sig_col) < 0.2],
+# Collapse significant pathways to reduce redundancy
+collapsedPathways <- collapsePathways(fgsea_GO_chl_lab_vs_wild[order(pval)][get(sig_col) < sig_cut],
                                       go_chl_list, chl_lab_vs_wild_ranked)
 # Extract collapsed pathways
 mainPathwaysCHL <- fgsea_GO_chl_lab_vs_wild[pathway %in% collapsedPathways$parentPathways][
@@ -256,6 +256,7 @@ saveRDS(all_collapsed_sig_terms, "proc/06_functional_enrichment/all_collapsed_si
 ##############################################################################
 ####### Prepare KEGG master database 
 ##############################################################################
+set.seed(321)
 # # Use KEGGREST to extract pathway names for KEGG gene identifiers 
 # # ONLY RUN KEGG API STEPS ONCE AS WILL BLOCK YOUR IP ADDRESS
 library(KEGGREST)
@@ -410,7 +411,7 @@ saveRDS(fgsea_kegg_bhi_lab_vs_wild, "output/06_functional_enrichment/fgsea_kegg_
 sig_pathways <- fgsea_kegg_bhi_lab_vs_wild[get(sig_col) < sig_cut]
 
 # how many?
-nrow(sig_pathways) # 18
+nrow(sig_pathways) # 19
 
 ## Repeat for CHL
 # pull CHL only kegg pathways 

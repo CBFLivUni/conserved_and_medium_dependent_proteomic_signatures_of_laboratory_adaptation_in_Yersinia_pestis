@@ -339,14 +339,6 @@ perfect_biomarkers_all_4 <- c(perfect_biomarkers_all_4, "fig|214092.21.peg.248")
 
 # 2 perfect biomarkers overlap in all 4 datasets!
 
-# For the simulated data, there are no overlaps - give 6 arbitrary proteins (the 
-# 6 panels of Figure 5 in 07) so that the code runs. 'simulated_data' is set 
-# in code/00_settings.R
-perfect_biomarkers_all_4 <- if(simulated_data) dstl_perfect_biomarkers[1:6] else{
-  intersect(high_auroc_mp_2955, high_auroc_mp_2961)
-}
-
-
 ### Plot the "perfect" biomarkers identified in all 4 rf-imputed sets with high AUC 
 
 PXD002955_mp_log2_df_long <- PXD002955_mp_log2_df_long |>

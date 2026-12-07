@@ -7,4 +7,4 @@
 #           so every downstream step has something to work on.
 #   FALSE : real data, the thresholds used in the paper.
 # Change this one line to switch.
-simulated_data <- TRUE
+simulated_data <- FALSE
