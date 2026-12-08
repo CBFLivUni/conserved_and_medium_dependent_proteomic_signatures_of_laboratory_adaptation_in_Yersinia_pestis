@@ -23,7 +23,7 @@ candidate biomarkers against public data (PNNL, PRIDE PXD002955 and PXD002961).
 
 ## Software
 Tested with:
-- R 4.6.1 (aarch64, macOS 26). The paper's Methods state R 4.5.1.
+- R 4.6.1 (aarch64, macOS 26).
 - Bioconductor 3.23
 - R packages: msdap 1.2.4, tidytable 0.11.2, dplyr 1.2.1, ggplot2 4.0.4, readxl 1.6.0, xlsx 0.6.5,
   writexl 2.0.1, janitor 2.2.1, conflicted 1.2.0, stringr 1.6.0, tibble 3.3.1, limma 3.68.5, pROC 1.19.1,
