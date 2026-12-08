@@ -14,6 +14,7 @@ candidate biomarkers against public data (PNNL, PRIDE PXD002955 and PXD002961).
 | Folder | Contents |
 |---|---|
 | `bash/` | directLFQ call and the BV-BRC to UniProt BLAST mapping. Run interactively, outputs already in place. |
+| `maxQuant_parameters` | `mqpar.xml` parameter files for the four MaxQuant runs. |
 | `python/` | UniProt annotation fetch and reference-proteome combiner. `python/proc/ypestis_dlfq_bvbrc_to_uniprot_annotations.tsv` is read by R script 06. |
 | `R/code/` | The analysis (below). Run from `R/`. |
 | `R/raw/` | MaxQuant input (Dstl BHI/CHL and PNNL) and annotation files. |
