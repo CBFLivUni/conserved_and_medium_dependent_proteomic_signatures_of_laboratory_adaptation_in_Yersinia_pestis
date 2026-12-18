@@ -1004,23 +1004,8 @@ write_xlsx(
   path = "output/07_MS_figures/supplementary_tables/Supp1_lab_vs_wild_minprob_DA.xlsx"
 )
 
-# Supp 2: AUC results
-da_set_bhi_mp_roc_stats <- readRDS("output/05_auroc_biomarker_ID/da_set_bhi_mp_roc_stats.rds")
-da_set_chl_mp_roc_stats <- readRDS("output/05_auroc_biomarker_ID/da_set_chl_mp_roc_stats.rds")
-auroc_mp_2955 <- readRDS("output/05_auroc_biomarker_ID/auroc_mp_2955.rds")
-auroc_mp_2961 <- readRDS("output/05_auroc_biomarker_ID/auroc_mp_2961.rds")
 
-write_xlsx(
-  list(
-    BHI = da_set_bhi_mp_roc_stats,
-    CHL = da_set_chl_mp_roc_stats,
-    PXD002955 = auroc_mp_2955,
-    PXD002961 = auroc_mp_2961
-  ),
-  path = "output/07_MS_figures/supplementary_tables/Supp2_AUC_stats.xlsx"
-)
-
-# Supp 3: Functional enrichment results 
+# Supp 2: Functional enrichment results 
 
 # Convert list-columns to strings for writing LeadingEdge to excel
 fgsea_GO_bhi_lab_vs_wild_export <- fgsea_GO_bhi_lab_vs_wild %>%
@@ -1043,7 +1028,23 @@ write_xlsx(
     KEGG_BHI = fgsea_kegg_bhi_lab_vs_wild_export,
     KEGG_CHL = fgsea_kegg_chl_lab_vs_wild_export
   ),
-  path = "output/07_MS_figures/supplementary_tables/Supp3_FGSEA_res.xlsx"
+  path = "output/07_MS_figures/supplementary_tables/Supp2_FGSEA_res.xlsx"
+)
+
+# Supp 3: AUC results
+da_set_bhi_mp_roc_stats <- readRDS("output/05_auroc_biomarker_ID/da_set_bhi_mp_roc_stats.rds")
+da_set_chl_mp_roc_stats <- readRDS("output/05_auroc_biomarker_ID/da_set_chl_mp_roc_stats.rds")
+auroc_mp_2955 <- readRDS("output/05_auroc_biomarker_ID/auroc_mp_2955.rds")
+auroc_mp_2961 <- readRDS("output/05_auroc_biomarker_ID/auroc_mp_2961.rds")
+
+write_xlsx(
+  list(
+    BHI = da_set_bhi_mp_roc_stats,
+    CHL = da_set_chl_mp_roc_stats,
+    PXD002955 = auroc_mp_2955,
+    PXD002961 = auroc_mp_2961
+  ),
+  path = "output/07_MS_figures/supplementary_tables/Supp3_AUC_stats.xlsx"
 )
 
 # Supp 4: Proteins with AUC = 1 in one medium only (BHI sheet: AUC = 1 in BHI but
