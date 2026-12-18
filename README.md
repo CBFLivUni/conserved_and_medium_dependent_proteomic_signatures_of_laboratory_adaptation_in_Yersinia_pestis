@@ -70,4 +70,4 @@ Outputs: `R/output/07_MS_figures/` (figures), `R/output/07_MS_figures/supplement
 `R/output/07b_supp_figures/` (supplementary figures).
 
 ## Licence / citation
-To be added.
+This work is licensed under a [Creative Commons Attribution 4.0 International License](http://creativecommons.org/licenses/by/4.0/).
